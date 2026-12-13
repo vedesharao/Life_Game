@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SPRINT 18 // ANIME AWAKENING</title>
+<style>
+  :root {
+    --bg: linear-gradient(135deg, #0b1026 0%, #1a103c 50%, #091d36 100%);
+    --card: rgba(20, 27, 56, 0.9);
+    --border: rgba(56, 189, 248, 0.42);
+    --cyan: #38bdf8;
+    --pink: #f472b6;
+    --purple: #a855f7;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --red: #fb7185;
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+  body.region-gravity { --bg: linear-gradient(135deg, #2b0916 0%, #450a1e 50%, #1c0711 100%); --cyan: #fb7185; --purple: #f97316; }
+  body.region-stark { --bg: linear-gradient(135deg, #06182c 0%, #0c3559 50%, #051324 100%); --cyan: #38bdf8; --purple: #fbbf24; }
+  body.region-monarch { --bg: linear-gradient(135deg, #1b0b3b 0%, #3b0764 50%, #14082b 100%); --cyan: #c084fc; --purple: #fbbf24; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); background-attachment: fixed; color: var(--text); min-height: 100vh; padding: 14px; }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+
+  .top-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--card); border: 2px solid var(--border); border-radius: 20px;
+    padding: 15px 20px; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .hero-title {
+    font-size: clamp(1.15rem, 2.2vw, 1.52rem); font-weight: 900;
+    background: linear-gradient(90deg, var(--cyan), var(--pink), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub-info { font-size: 0.83rem; color: var(--muted); margin-top: 3px; font-weight: 600; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge {
+    background: rgba(15, 23, 42, 0.82); border: 1.5px solid var(--border);
+    padding: 8px 14px; border-radius: 14px; font-weight: 800; font-size: 0.86rem;
+  }
+  .badge-gold { color: var(--gold); border-color: var(--gold); }
+  .badge-xp { color: var(--cyan); border-color: var(--cyan); }
+  .badge-debt { color: #fff; background: #e11d48; border-color: #fda4af; }
+
+  .penalty-banner {
+    display: none; background: linear-gradient(90deg, #be123c, #881337); border: 2px solid #fda4af;
+    border-radius: 16px; padding: 12px 18px; margin-bottom: 14px;
+    justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+
+  .grid-main { display: grid; grid-template-columns: 310px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+
+  .char-box {
+    background: var(--card); border: 2px solid var(--border); border-radius: 20px; padding: 16px;
+    position: sticky; top: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+  }
+  @media (max-width: 900px) { .char-box { position: static; } }
+  .crest-card {
+    background: radial-gradient(circle at 50% 20%, rgba(56,189,248,0.22), rgba(15,23,42,0.92));
+    border: 2px solid var(--cyan); border-radius: 16px; padding: 16px; text-align: center; margin-bottom: 12px;
+  }
+  .rank-orb {
+    width: 78px; height: 78px; margin: 0 auto 10px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem; font-weight: 900; color: #fff;
+    box-shadow: 0 0 24px rgba(56,189,248,0.55); border: 3px solid #fff;
+  }
+  .loadout-slot {
+    background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+    border-radius: 11px; padding: 8px 10px; margin-top: 7px; font-size: 0.8rem;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .char-tags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; font-size: 0.78rem; text-align: center; }
+  .char-tag { background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border); padding: 8px; border-radius: 12px; }
+
+  .nav-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab-btn {
+    background: var(--card); color: var(--muted); border: 1.5px solid var(--border);
+    padding: 8px 13px; border-radius: 13px; cursor: pointer; font-weight: 800; font-size: 0.81rem; transition: 0.2s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #fff; border-color: transparent; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+  }
+
+  .btn {
+    background: rgba(255,255,255,0.12); color: #fff; border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 11px; cursor: pointer; font-weight: 800; font-size: 0.82rem; transition: 0.15s;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--cyan); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-cyan { background: linear-gradient(135deg, #0ea5e9, #38bdf8); color: #04101f; border: none; }
+  .btn-green { background: linear-gradient(135deg, #10b981, #34d399); color: #031c12; border: none; }
+  .btn-gold { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1c1002; border: none; }
+  .btn-red { background: linear-gradient(135deg, #e11d48, #fb7185); color: #fff; border: none; }
+
+  .box { background: var(--card); border: 2px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .quest-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .q-item {
+    background: linear-gradient(145deg, rgba(30, 41, 82, 0.85), rgba(15, 23, 42, 0.94));
+    border: 2px solid var(--border); border-radius: 16px; padding: 14px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+  }
+  .q-item.overdrive { border-color: var(--gold); box-shadow: 0 0 18px rgba(251, 191, 36, 0.25); }
+  .cat-pill { font-size: 0.7rem; font-weight: 900; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; }
+  .tag-Mind { background: #0284c7; color: #e0f2fe; }
+  .tag-Body { background: #e11d48; color: #ffe4e6; }
+  .tag-Discipline { background: #059669; color: #d1fae5; }
+  .tag-Skill { background: #9333ea; color: #f3e8ff; }
+
+  .blocks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .blk {
+    padding: 6px 10px; border-radius: 10px; background: #1e293b; border: 1.5px solid #334155;
+    color: var(--muted); font-size: 0.78rem; font-weight: 800; cursor: pointer;
+  }
+  .blk.on { background: linear-gradient(135deg, #10b981, #34d399); color: #041f14; border-color: transparent; }
+  .blk.bonus { border-color: var(--gold); color: var(--gold); }
+  .blk.bonus.on { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1c1002; }
+
+  .prog-track { height: 13px; background: #0f172a; border-radius: 10px; overflow: hidden; margin: 10px 0; border: 1px solid #334155; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink), var(--gold)); transition: width 0.25s; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 10px; }
+  .cal-head { text-align: center; font-size: 0.78rem; font-weight: 900; color: var(--cyan); padding: 4px 0; }
+  .cal-cell {
+    min-height: 78px; background: rgba(15, 23, 42, 0.85); border: 1.5px solid #334155;
+    border-radius: 13px; padding: 8px; cursor: pointer; display: flex; flex-direction: column;
+    justify-content: space-between; transition: 0.15s; overflow: hidden;
+  }
+  .cal-cell:hover { transform: translateY(-2px); border-color: var(--cyan); }
+  .cal-cell.selected { border: 2.5px solid var(--cyan); box-shadow: 0 0 14px rgba(56,189,248,0.45); }
+  .cal-cell.win { background: rgba(16, 185, 129, 0.2); border-color: var(--green); }
+  .cal-cell.over { background: rgba(245, 158, 11, 0.22); border-color: var(--gold); }
+  .cal-cell.miss { background: rgba(225, 29, 72, 0.22); border-color: var(--red); }
+  .cal-cell.future { opacity: 0.65; border-style: dashed; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+  input, select {
+    background: #0f172a; color: #fff; border: 1.5px solid #334155;
+    padding: 9px 12px; border-radius: 12px; font-size: 0.85rem; width: 100%;
+  }
+  .inputs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 10px; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(5, 8, 20, 0.85); align-items: center; justify-content: center; padding: 14px; z-index: 99; }
+  .modal-card { background: #141b38; border: 2px solid var(--cyan); border-radius: 20px; max-width: 480px; width: 100%; padding: 18px; max-height: 92vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <div class="hero-title" id="hudRank">LV 17.47 // F-Rank Trainee // Senior Brown Belt</div>
+      <div class="sub-info" id="hudAgeMeta">Pre-Sprint Warmup | Total XP: 0</div>
+      <div class="sub-info" id="hudSync" style="color:var(--cyan);">Sync: Ready</div>
+    </div>
+    <div class="badges">
+      <div class="badge badge-xp" id="pillQuota">XP: 0 / 50</div>
+      <div class="badge badge-gold" id="pillGold">100 G</div>
+      <div class="badge" id="pillCompletion">Done: 0%</div>
+      <select id="regionSelect" onchange="changeRegion(this.value)" style="width:auto;">
+        <option value="auto">World: Auto Season</option>
+        <option value="dojo">Dojo of Dawn</option>
+        <option value="gravity">Gravity Chamber</option>
+        <option value="stark">Cyber Citadel</option>
+        <option value="monarch">Monarch Summit</option>
+      </select>
+      <button class="btn btn-cyan" onclick="manualSync()">Sync</button>
+    </div>
+  </div>
+
+  <div class="penalty-banner" id="penaltyBar">
+    <div id="penaltyMsg" style="font-weight:900; font-size:0.9rem;"></div>
+    <button class="btn" style="background:#fff; color:#be123c;" onclick="servePenalty()">Done Punishment</button>
+  </div>
+
+  <div class="grid-main">
+    <div class="char-box">
+      <div class="crest-card">
+        <div class="rank-orb" id="crestOrb">F</div>
+        <div style="font-weight:900; font-size:1.05rem; color:var(--gold);" id="crestRankName">F-Rank Trainee</div>
+        <div style="font-size:0.78rem; color:var(--cyan); font-weight:700; margin-top:2px;" id="crestSub">AWAKENING HUNTER</div>
+      </div>
+
+      <div style="font-weight:800; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">EQUIPPED LOADOUT</div>
+      <div class="loadout-slot"><span>Outfit</span><strong id="eqOutfitName" style="color:var(--cyan);">Classic White Gi</strong></div>
+      <div class="loadout-slot"><span>Weapon</span><strong id="eqWeaponName" style="color:var(--gold);">Unarmed</strong></div>
+      <div class="loadout-slot"><span>Accessory</span><strong id="eqAccName" style="color:var(--pink);">None</strong></div>
+
+      <div class="char-tags">
+        <div class="char-tag"><strong style="color:var(--cyan);">Body Stage</strong><div id="statPhysique">Lean Warrior</div></div>
+        <div class="char-tag"><strong style="color:var(--gold);">Belt Rank</strong><div id="statBelt">Senior Brown Belt</div></div>
+        <div class="char-tag"><strong style="color:var(--green);">Difficulty</strong><div id="statScale">1.00x Intensity</div></div>
+        <div class="char-tag"><strong style="color:var(--pink);">Saved Days</strong><div id="statVault">0 Days</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-bar">
+        <div class="tab-group">
+          <button class="tab-btn active" onclick="openTab('quests', this)">Quests</button>
+          <button class="tab-btn" onclick="openTab('calendar', this)">Calendar</button>
+          <button class="tab-btn" onclick="openTab('status', this)">Status Radar</button>
+          <button class="tab-btn" onclick="openTab('armory', this)">Armory &amp; Gear</button>
+          <button class="tab-btn" onclick="openTab('bosses', this)">Bosses &amp; Chests</button>
+          <button class="tab-btn" onclick="openTab('shop', this)">Reward Shop</button>
+          <button class="tab-btn" onclick="openTab('settings', this)">Settings &amp; Phone Sync</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn" onclick="shiftDate(-1)">&lt;</button>
+          <span id="dateLabel" style="font-weight:800; font-size:0.84rem;"></span>
+          <button class="btn" id="nextDayBtn" onclick="shiftDate(1)">&gt;</button>
+          <button class="btn btn-cyan" onclick="goToday()">Today</button>
+        </div>
+      </div>
+
+      <div id="tab-quests" class="section active">
+        <div id="dayLockBanner" class="box" style="display:none; border-color:var(--gold); background:rgba(245,158,11,0.14);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong id="dayLockBannerText" style="color:var(--gold);">This day is recorded and locked.</strong>
+            <button id="unlockDayBtn" class="btn btn-gold" onclick="unlockDay()">Unlock / Edit This Day</button>
+          </div>
+        </div>
+
+        <div class="quest-list" id="questGrid"></div>
+
+        <div class="box" style="margin-top:14px;">
+          <h4 style="color:var(--gold); margin-bottom:6px;">Daily Screen Time Check-In &amp; Day Controls</h4>
+          <p id="screenStatusMsg" style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">
+            Stay under your distraction screen cap for +50 G. Going over triggers a real-life punishment!
+          </p>
+          <div class="inputs-grid">
+            <input type="number" id="screenTimeInput" min="0" placeholder="Distraction Screen Mins (e.g. 45)" />
+            <button class="btn btn-cyan" id="saveScreenBtn" onclick="logScreenTime()">Save Screen Time</button>
+            <button class="btn btn-green" onclick="openJournalModal()">Story Card</button>
+            <button class="btn btn-red" id="finalizeDayBtn" onclick="finalizeDay()">Finish &amp; Lock Day</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-calendar" class="section">
+        <div class="box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h4 style="color:var(--cyan);" id="calMonthTitle">December 2026</h4>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn" onclick="shiftCalMonth(-1)">&lt; Prev Month</button>
+              <button class="btn btn-cyan" onclick="resetCalMonth()">Current Month</button>
+              <button class="btn" onclick="shiftCalMonth(1)">Next Month &gt;</button>
+            </div>
+          </div>
+
+          <div class="inputs-grid" style="background:rgba(15,23,42,0.7); padding:10px; border-radius:12px; border:1px solid var(--border);">
+            <input id="calEventTitle" placeholder="New Milestone or Deadline Task (e.g. Exam, Project Due)" />
+            <input id="calEventDate" type="date" />
+            <select id="calEventType">
+              <option value="deadline">Deadline Task (+300 XP / +150 G)</option>
+              <option value="boss">Major Boss Milestone (+1000 XP / +500 G)</option>
+            </select>
+            <button class="btn btn-gold" onclick="addCalendarDeadline()">+ Pin to Calendar</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.76rem; color:var(--muted); margin:8px 0;">
+            <span style="color:var(--green); font-weight:800;">● Green: Victory Day</span>
+            <span style="color:var(--gold); font-weight:800;">● Gold: Overdrive / Boss</span>
+            <span style="color:var(--red); font-weight:800;">● Red: Missed Quota</span>
+            <span style="color:var(--pink); font-weight:800;">⏰ Deadline Task</span>
+            <span>🔒 Future Quest Logs Locked</span>
+          </div>
+          <div class="cal-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="box">
+          <h4 style="color:var(--gold); margin-bottom:8px;">Upcoming Milestones &amp; Deadline Tasks</h4>
+          <div class="quest-list" id="calDeadlinesList"></div>
+        </div>
+      </div>
+
+      <div id="tab-status" class="section">
+        <div class="quest-list">
+          <div class="box" style="text-align:center;">
+            <h4 style="color:var(--cyan); margin-bottom:8px;">6-Axis Self Status Hexagon</h4>
+            <svg id="radarSvg" viewBox="0 0 360 320" style="width:100%; max-width:360px; background:#0b1026; border-radius:16px;"></svg>
+            <div id="attributeBars" style="text-align:left; margin-top:10px; font-size:0.84rem;"></div>
+          </div>
+          <div class="box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="color:var(--gold);">30-Day Consistency Chart</h4>
+              <button class="btn btn-green" onclick="downloadBackup()">Backup JSON</button>
+            </div>
+            <svg id="consistencySvg" viewBox="0 0 600 260" style="width:100%; background:#0b1026; border-radius:14px;"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-armory" class="section">
+        <div class="box">
+          <h4 style="color:var(--gold); margin-bottom:6px;">Hunter Armory &amp; Wardrobe (Buy with Gold or Equip Owned)</h4>
+          <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Unlock outfits, weapons, and accessories with Gold and equip them to your Hunter Loadout.</p>
+          <div class="quest-list" id="armoryGrid"></div>
+        </div>
+        <div class="box">
+          <h4 style="color:var(--cyan); margin-bottom:6px;">Real-Life Gear Vault (Add Clothes, Weapons &amp; Accessories You Buy IRL)</h4>
+          <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Bought a new jacket, training weapon, watch, or shoes in real life? Register it here to equip in-game!</p>
+          <div class="inputs-grid">
+            <input id="irlItemName" placeholder="Item Name (e.g. Black Hoodie, Bo Staff)" />
+            <select id="irlItemSlot">
+              <option value="outfit">Slot: Outfit / Dress</option>
+              <option value="weapon">Slot: Weapon / Prop</option>
+              <option value="accessory">Slot: Accessory / Relic</option>
+            </select>
+            <input id="irlItemColor" type="color" value="#38bdf8" style="height:38px; padding:2px;" />
+            <button class="btn btn-green" onclick="addRealLifeGear()">+ Add IRL Item to Inventory</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-bosses" class="section">
+        <div class="quest-list" id="chestsGrid" style="margin-bottom:14px;"></div>
+        <div class="box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h4 style="color:var(--gold);">Major Milestones &amp; Bosses</h4>
+            <button class="btn btn-cyan" onclick="addMilestonePrompt()">+ New Milestone</button>
+          </div>
+          <div class="quest-list" id="milestonesGrid"></div>
+        </div>
+      </div>
+
+      <div id="tab-shop" class="section">
+        <div class="box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h4 style="color:var(--pink);">Real-Life Reward Shop</h4>
+            <button class="btn btn-cyan" onclick="addRewardPrompt()">+ New Reward</button>
+          </div>
+          <div class="quest-list" id="shopGrid"></div>
+        </div>
+      </div>
+      <div id="tab-settings" class="section">
+        <div class="box">
+          <h4 style="color:var(--gold); margin-bottom:6px;">Phone Sync &amp; Mobile Access</h4>
+          <p style="font-size:0.84rem; color:var(--muted); margin-bottom:8px;">
+            1. <b>Same Wi-Fi Instant Phone App:</b> Open <strong style="color:var(--cyan);">http://192.168.88.14:8018</strong> on your phone browser and tap <em>Add to Home Screen</em>.<br/>
+            2. <b>Anywhere Cloud Sync:</b> Paste a free GitHub Gist ID &amp; Token below so laptop and phone sync over mobile data too.
+          </p>
+          <div class="inputs-grid">
+            <input id="gistIdInput" placeholder="GitHub Gist ID" />
+            <input id="githubTokenInput" type="password" placeholder="GitHub Token" />
+          </div>
+          <div class="inputs-grid">
+            <input id="screenCapInput" type="number" placeholder="Screen Cap (mins)" />
+            <input id="overloadInput" type="number" placeholder="Weekly Increase (%)" />
+            <button class="btn btn-cyan" onclick="saveSyncSettings()">Save &amp; Sync</button>
+            <button class="btn btn-red" onclick="resetAllMemory()">Clear All Memory</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <h4 style="color:var(--cyan); margin-bottom:8px;">Add Custom Quest &amp; Water Glass Size</h4>
+          <div class="inputs-grid">
+            <input id="newQTitle" placeholder="Quest Name" />
+            <select id="newQCat">
+              <option value="Mind">Mind (Study / Focus)</option>
+              <option value="Body">Body (Fitness / Training)</option>
+              <option value="Discipline">Discipline (Habits / Water)</option>
+              <option value="Skill">Skill (Build / Create)</option>
+            </select>
+            <select id="newQType">
+              <option value="blocks">Time Blocks</option>
+              <option value="counter">Counter</option>
+              <option value="check">1-Click Check</option>
+            </select>
+          </div>
+          <div class="inputs-grid">
+            <input id="newQTarget" type="number" step="0.5" placeholder="Target (e.g. 6)" />
+            <input id="newQStep" type="number" step="0.5" placeholder="Step (e.g. 0.5)" />
+            <input id="newQUnit" placeholder="Unit (hrs, ml, km)" />
+            <button class="btn btn-green" onclick="addQuest()">+ Add Quest</button>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <button class="btn" onclick="setWaterMeasure(200)">Glass: 200 ml</button>
+            <button class="btn" onclick="setWaterMeasure(250)">Glass: 250 ml</button>
+          </div>
+          <div id="manageQuestsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="journalModal">
+  <div class="modal-card">
+    <h4 style="color:var(--gold); margin-bottom:8px;">Captain's Log // @undead_monkey</h4>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+      <input id="jWin" placeholder="1. Biggest win today?" />
+      <input id="jLeak" placeholder="2. What broke focus?" />
+      <input id="jNext" placeholder="3. #1 mission tomorrow?" />
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="saveJournalAndRenderCard()">Generate Card</button>
+        <button class="btn btn-cyan" onclick="downloadStoryCard()">Download PNG</button>
+        <button class="btn" onclick="closeJournalModal()">Close</button>
+      </div>
+    </div>
+    <canvas id="storyCanvas" width="540" height="960" style="width:100%; border-radius:14px;"></canvas>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
