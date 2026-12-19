@@ -1020,35 +1020,21 @@ async function sendAiMessage() {
     return;
   }
 
-  const sysContext = {
-    today: todayIso(),
-    xp: state.earned_xp,
-    gold: state.gold,
-    chapter: state.life_chapter,
-    user_rules: state.user_notes,
-    quests: state.quests.map(q => `${q.title} (${q.base_target} ${q.unit})`),
-    today_pct: getDayStats(todayIso()).pct,
-    treasury: `Cash ₹${state.finance.cash_balance}, Online ₹${state.finance.online_balance}`
-  };
+  const sysContext = `XP:${state.earned_xp}, Gold:${state.gold}, Done:${getDayStats(todayIso()).pct}%, Rules:${(state.user_notes || []).join('; ') || 'None'}`;
+  const shortPrompt = `You are ${roleDesc} State: ${sysContext}. Reply concisely to: ${text}`;
 
   try {
-    const postUrl = ['https:/', 'text.' + 'pollinations.ai', ''].join('/');
-    const res = await fetch(postUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: [
-          { role: 'system', content: `${roleDesc} Keep answers concise and practical. Respect user_rules strictly. Live State: ${JSON.stringify(sysContext)}` },
-          { role: 'user', content: text }
-        ],
-        model: 'openai'
-      })
-    });
+    const getUrl = ['https:/', 'text.' + 'pollinations.ai', encodeURIComponent(shortPrompt)].join('/');
+    const res = await fetch(getUrl);
     if (!res.ok) throw new Error('Online AI unavailable');
     const reply = await res.text();
     state.ai_history.push({ role: 'model', text: reply.trim() || offlineRes.reply });
   } catch (e) {
-    state.ai_history.push({ role: 'model', text: `[Offline Built-In Engine]\n${offlineRes.reply}` });
+    let smartOffline = offlineRes.reply;
+    if (/^(hi|hello|hey|yo|sup)\b/i.test(text.trim())) {
+      smartOffline = `System Master Online! Ready for commands or coaching.\n• Saved Rules: ${(state.user_notes || []).join(', ') || 'None yet (type "Remember ..." to save one)'}\n• Try: "Add quest Physics 2 hrs", "Spent ₹120 on lunch", or ask about study/karate/diet.`;
+    }
+    state.ai_history.push({ role: 'model', text: smartOffline });
   }
 
   btn.disabled = false;
@@ -1057,3 +1043,4 @@ async function sendAiMessage() {
 }
 
 init();
+
