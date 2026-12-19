@@ -1070,9 +1070,8 @@ async function sendAiMessage() {
 
   try {
     let reply = '';
-    if (apiKey.startsWith('AIza')) {
-      const gemHost = 'https://googleapis.com';
-      const gemUrl = `https://${gemHost}/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    if (apiKey.startsWith('AIza') || apiKey.startsWith('AQ.')) {
+      const gemUrl = `https://googleapis.com{encodeURIComponent(apiKey)}`;
       const parts = [{ text: fullPrompt }];
       if (attached && attached.isImage && attached.content.includes(',')) {
         const [meta, b64] = attached.content.split(',');
@@ -1088,8 +1087,7 @@ async function sendAiMessage() {
       const data = await res.json();
       reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     } else if (apiKey.startsWith('gsk_')) {
-      const groqHost = 'https://groq.com';
-      const res = await fetch(`https://${groqHost}/openai/v1/chat/completions`, {
+      const res = await fetch('https://groq.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
         body: JSON.stringify({
@@ -1104,11 +1102,11 @@ async function sendAiMessage() {
       const data = await res.json();
       reply = data.choices?.[0]?.message?.content || '';
     } else {
-      const polHost = 'text.pollinations.ai';
-      const res = await fetch(`https://${polHost}/${encodeURIComponent(fullPrompt.slice(0, 1200))}`);
+      const res = await fetch(`https://pollinations.ai{encodeURIComponent(fullPrompt.slice(0, 1200))}`);
       if (!res.ok) throw new Error('Offline');
       reply = await res.text();
     }
+
     state.ai_history.push({ role: 'model', text: reply.trim() || offlineRes.reply });
   } catch (e) {
     let smartOffline = offlineRes.reply;
