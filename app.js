@@ -1010,34 +1010,42 @@ async function sendAiMessage() {
     return;
   }
 
+  if (!Array.isArray(state.user_notes)) state.user_notes = [];
+  if (/^(?:remember|note|my rule|i am|iam)\b/i.test(text) && !offlineRes.actions.length) {
+    state.user_notes.push(text);
+    state.ai_history.push({ role: 'model', text: `Saved to permanent System Memory:\n• "${text}"\n\nI will follow this rule in all future plans, nutrition advice, and coaching.` });
+    btn.disabled = false;
+    btn.textContent = 'Send';
+    saveState();
+    return;
+  }
+
   const sysContext = {
     today: todayIso(),
     xp: state.earned_xp,
     gold: state.gold,
     chapter: state.life_chapter,
-    primary_boss: { title: state.primary_boss_title, date: state.exam_dates.boards },
-    quests: state.quests.map(q => ({ title: q.title, category: q.category, target: q.base_target, unit: q.unit })),
+    user_rules: state.user_notes,
+    quests: state.quests.map(q => `${q.title} (${q.base_target} ${q.unit})`),
     today_pct: getDayStats(todayIso()).pct,
-    treasury: { cash: state.finance.cash_balance, online: state.finance.online_balance },
-    latest_physique: state.physique_logs[state.physique_logs.length - 1]
+    treasury: `Cash ₹${state.finance.cash_balance}, Online ₹${state.finance.online_balance}`
   };
 
-  const promptPayload = `Role: ${roleDesc}\nUser Live State: ${JSON.stringify(sysContext)}\nIf the user wants to add/delete quests, add/delete rewards, log ₹ money, or change wake-up/boss, append <ACTIONS>[...]</ACTIONS> using schemas: {"type":"add_quest","title":"...","category":"Mind|Body|Discipline|Skill","qtype":"blocks|counter|check","target":1,"step":1,"unit":"hrs"} | {"type":"delete_quest","keyword":"..."} | {"type":"add_reward","title":"...","cost":150} | {"type":"log_finance","txType":"expense|income","mode":"online|cash","amount":100,"note":"..."} | {"type":"set_wake","wake":"04:30","subject":"..."}.\nUser Message: ${text}`;
-
   try {
-    const aiUrl = ['https:/', 'text.pollinations.ai', encodeURIComponent(promptPayload)].join('/');
-    const res = await fetch(aiUrl);
+    const postUrl = ['https:/', 'text.' + 'pollinations.ai', ''].join('/');
+    const res = await fetch(postUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: `${roleDesc} Keep answers concise and practical. Respect user_rules strictly. Live State: ${JSON.stringify(sysContext)}` },
+          { role: 'user', content: text }
+        ],
+        model: 'openai'
+      })
+    });
     if (!res.ok) throw new Error('Online AI unavailable');
-    let reply = await res.text();
-    const match = reply.match(/<ACTIONS>([\s\S]*?)<\/ACTIONS>/);
-    if (match) {
-      try {
-        const actions = JSON.parse(match[1].trim());
-        const applied = executeAiActions(actions);
-        reply = reply.replace(/<ACTIONS>[\s\S]*?<\/ACTIONS>/, '').trim();
-        if (applied.length) reply += `\n\n[System Executed:\n${applied.join('\n')}]`;
-      } catch (err) {}
-    }
+    const reply = await res.text();
     state.ai_history.push({ role: 'model', text: reply.trim() || offlineRes.reply });
   } catch (e) {
     state.ai_history.push({ role: 'model', text: `[Offline Built-In Engine]\n${offlineRes.reply}` });
@@ -1049,5 +1057,3 @@ async function sendAiMessage() {
 }
 
 init();
-
-
