@@ -1,103 +1,103 @@
-let state = null;
-const todayIso = () => new Date().toLocaleDateString('en-CA');
+const START_DATE = '2026-12-25';
+const DOB = '2009-06-25';
+const DEFAULT_GIST_ID = '';
+const DEFAULT_GITHUB_TOKEN = '';
+
+let state = {
+  gist_id: DEFAULT_GIST_ID,
+  github_token: DEFAULT_GITHUB_TOKEN,
+  earned_xp: 0,
+  gold: 100,
+  life_chapter: 'CHAPTER 1: AWAKENING ARC (17.5 -> 18.0)',
+  primary_boss_title: '2nd PU Board Exams Countdown',
+  active_region: 'auto',
+  screen_time_limit_mins: 90,
+  overload_rate_pct: 5,
+  modules: { study: true, workout: true, nutrition: true },
+  exam_dates: {
+    prep1: '2027-01-04',
+    karate: '2027-01-16',
+    lab: '',
+    prep2: '',
+    boards: '2027-03-01',
+    jee: ''
+  },
+  tomorrow_plan: { wake_time: '04:30', subject: 'Physics & Electronics', locked_for: '' },
+  equipped: { outfitId: 'gear_white_gi', weaponId: 'gear_unarmed', accId: 'gear_none' },
+  armory: [],
+  shop_rewards: [],
+  quests: [],
+  daily_logs: {},
+  archive_vault: [],
+  journals: {},
+  physique_logs: [],
+  milestones: [],
+  finance: { cash_balance: 0, online_balance: 0, transactions: [] },
+  user_notes: ['Vegetarian (no non-veg items)', '2nd PU Electronics & PCM Student'],
+  ai_history: [],
+  chest_claims: { daily: [], '15day': [], monthly: [] },
+  active_penalty: null,
+  occasion_passes_by_month: {}
+};
+
 let viewDate = todayIso();
 let calMonthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let pendingAiFile = null;
 
-async function init() {
-  try {
-    const res = await fetch('/api/state');
-    if (!res.ok) throw new Error('No local server');
-    const data = await res.json();
-    state = data.state;
-    ensureStateDefaults();
-    document.getElementById('hudSync').textContent = `Sync: ${data.sync_status} (${state.last_synced})`;
-  } catch (e) {
-    state = JSON.parse(localStorage.getItem('life_game_cache') || '{}');
-    ensureStateDefaults();
-    if (state.gist_id && state.github_token) {
-      const ok = await syncWithGist(false);
-      document.getElementById('hudSync').textContent = ok
-        ? `Cloud Gist Synced (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
-        : 'Offline Device Mode';
-    } else {
-      document.getElementById('hudSync').textContent = 'Device Cache Mode (Add Gist ID + Token in Settings for Cloud Sync)';
-    }
-  }
-  const fd = document.getElementById('finDate');
-  if (fd && !fd.value) fd.value = todayIso();
-  renderAll();
-  setInterval(updateCountdowns, 30000);
-}
+function todayIso() { return new Date().toLocaleDateString('en-CA'); }
 
 function ensureStateDefaults() {
-  if (!state || typeof state !== 'object') state = {};
-  state.birth_date = state.birth_date || '2009-06-25';
-  state.sprint_start = state.sprint_start || '2026-12-25';
-  state.life_chapter = state.life_chapter || 'CHAPTER 1: AWAKENING ARC (17.5 -> 18.0)';
-  state.primary_boss_title = state.primary_boss_title || '2nd PU Board Exams Countdown';
-  state.earned_xp = Number(state.earned_xp || 0);
-  state.gold = Number(state.gold ?? 100);
-  state.screen_time_limit_mins = Number(state.screen_time_limit_mins || 90);
-  state.overload_rate_pct = Number(state.overload_rate_pct || 5);
-  state.modules = state.modules || { study: true, workout: true, nutrition: false };
-  state.exam_dates = Object.assign(
-    { prep1: '2027-01-04', karate: '2027-01-16', boards: '2027-03-01', bday: '2027-06-25', lab: '', prep2: '', jee: '' },
-    state.exam_dates || {}
-  );
-  state.tomorrow_plan = state.tomorrow_plan || { wake_time: '04:30', subject: 'Physics Core Revision' };
-  state.active_plan = state.active_plan || { wake_time: '04:30', subject: 'Physics Core Revision', date: '' };
-  state.physique_logs = state.physique_logs || [
-    { label: 'Baseline (Dec 25)', date: '2026-12-25', weight: 54.0, shoulders: 13.5, chest: 31.0, torso: 19.5, waist: 28.0 }
-  ];
-  state.quests = state.quests || [];
-  state.milestones = state.milestones || [];
-  state.shop_rewards = state.shop_rewards || [];
-  state.daily_logs = state.daily_logs || {};
-  state.active_penalties = state.active_penalties || [];
-  state.penalty_pool = state.penalty_pool || [
-    '50 Knuckle Pushups + 2 Min Plank',
-    '100 Squats + Zero Social Media Tomorrow',
-    '3 km Sprint + Cold Shower'
-  ];
-  state.chest_claims = state.chest_claims || { daily: [], '15day': [], monthly: [] };
-  state.journals = state.journals || {};
-  state.archive_vault = state.archive_vault || [];
-  state.armory = state.armory || [];
-  state.equipped = state.equipped || { outfitId: 'gear_gi_white', weaponId: null, accId: null };
-  state.finance = Object.assign({ cash_balance: 0, online_balance: 0, transactions: [] }, state.finance || {});
+  if (!state.modules) state.modules = { study: true, workout: true, nutrition: true };
+  if (!state.exam_dates) state.exam_dates = { prep1: '2027-01-04', karate: '2027-01-16', lab: '', prep2: '', boards: '2027-03-01', jee: '' };
+  if (!state.finance) state.finance = { cash_balance: 0, online_balance: 0, transactions: [] };
   if (!Array.isArray(state.finance.transactions)) state.finance.transactions = [];
+  if (!Array.isArray(state.user_notes)) state.user_notes = ['Vegetarian (no non-veg items)', '2nd PU Electronics & PCM Student'];
   if (!Array.isArray(state.ai_history)) state.ai_history = [];
+  if (!state.chest_claims) state.chest_claims = { daily: [], '15day': [], monthly: [] };
+
   if (state.quests.length === 0) {
     state.quests = [
-      { id: 'q_wake', title: 'Wake Up at 04:30 & Morning Study', category: 'Discipline', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 20, gold: 10, scalable: false, module: 'core' },
-      { id: 'q_study', title: 'Deep Study (PCM / CS)', category: 'Mind', type: 'blocks', base_target: 4, overdrive_max: 8, step: 1, unit: 'hrs', xp: 30, gold: 15, scalable: true, module: 'study' },
-      { id: 'q_karate', title: 'Shito-Ryu Karate & Kata', category: 'Skill', type: 'blocks', base_target: 1, overdrive_max: 2, step: 0.5, unit: 'hrs', xp: 25, gold: 12, scalable: false, module: 'workout' },
-      { id: 'q_workout', title: 'Strength & Calisthenics', category: 'Body', type: 'blocks', base_target: 1, overdrive_max: 2, step: 0.5, unit: 'hrs', xp: 25, gold: 12, scalable: true, module: 'workout' },
-      { id: 'q_water', title: 'Hydration Target', category: 'Body', type: 'counter', base_target: 3000, step: 250, unit: 'ml', xp: 15, gold: 8, scalable: false, module: 'core' },
-      { id: 'q_nutrition', title: 'Ragi + Milk + Sprouts + Almonds', category: 'Body', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 20, gold: 10, scalable: false, module: 'nutrition' }
+      { id: 'q_study', title: 'Deep Study (PCM / Electronics)', category: 'Mind', type: 'blocks', base_target: 4, step: 0.5, unit: 'hrs', xp: 40, gold: 20, scalable: false, module: 'study' },
+      { id: 'q_karate', title: 'Shito-Ryu Kata & Conditioning', category: 'Body', type: 'blocks', base_target: 1.5, step: 0.5, unit: 'hrs', xp: 35, gold: 15, scalable: true, module: 'workout' },
+      { id: 'q_strength', title: 'Pushups & Core Strength', category: 'Body', type: 'counter', base_target: 60, step: 15, unit: 'reps', xp: 25, gold: 12, scalable: true, module: 'workout' },
+      { id: 'q_water', title: 'Hydration Protocol', category: 'Discipline', type: 'counter', base_target: 3000, step: 500, unit: 'ml', xp: 15, gold: 8, scalable: false, module: 'core' },
+      { id: 'q_protein', title: 'Clean Veg Fuel & Protein', category: 'Body', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 20, gold: 10, scalable: false, module: 'nutrition' },
+      { id: 'q_wake', title: '04:30 AM Wake-Up Lock', category: 'Discipline', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 25, gold: 12, scalable: false, module: 'core' }
     ];
   }
   if (state.armory.length === 0) {
     state.armory = [
-      { id: 'gear_gi_white', name: 'Classic White Gi', slot: 'outfit', cost: 0, owned: true },
-      { id: 'gear_gi_black', name: 'Shadow Black Belt Gi', slot: 'outfit', cost: 300, owned: false },
-      { id: 'gear_bo_staff', name: 'Oak Bo Staff', slot: 'weapon', cost: 200, owned: false },
-      { id: 'gear_katana', name: 'Monarch Training Blade', slot: 'weapon', cost: 600, owned: false },
-      { id: 'gear_band', name: 'Focus Wrist Wraps', slot: 'accessory', cost: 120, owned: false }
+      { id: 'gear_white_gi', name: 'Classic White Gi', slot: 'outfit', color: '#f8fafc', cost: 0, owned: true },
+      { id: 'gear_black_gi', name: 'Shadow Black Belt Gi', slot: 'outfit', color: '#1e293b', cost: 300, owned: false },
+      { id: 'gear_unarmed', name: 'Unarmed', slot: 'weapon', color: '#94a3b8', cost: 0, owned: true },
+      { id: 'gear_bo_staff', name: 'Oak Bo Staff', slot: 'weapon', color: '#b45309', cost: 200, owned: false },
+      { id: 'gear_katana', name: 'Monarch Training Blade', slot: 'weapon', color: '#38bdf8', cost: 600, owned: false },
+      { id: 'gear_none', name: 'None', slot: 'accessory', color: '#64748b', cost: 0, owned: true },
+      { id: 'gear_band', name: 'Focus Wrist Wraps', slot: 'accessory', color: '#fbbf24', cost: 120, owned: false }
     ];
   }
   if (state.shop_rewards.length === 0) {
     state.shop_rewards = [
       { id: 'r_anime', title: '2 Anime Episodes Guilt-Free', cost: 80, tier: 'Common' },
-      { id: 'r_treat', title: 'Favorite Post-Workout Cheat Snack', cost: 150, tier: 'Rare' },
+      { id: 'r_treat', title: 'Favorite Veg Cheat Snack / Feast', cost: 150, tier: 'Rare' },
       { id: 'r_outing', title: 'Weekend Hangout / Movie Pass', cost: 400, tier: 'Epic' }
+    ];
+  }
+  if (state.physique_logs.length === 0) {
+    state.physique_logs.push({ label: 'Baseline (Start)', date: '2026-12-25', weight: 54.0, shoulders: 13.5, chest: 31.0, torso: 19.5, waist: 28.0 });
+  }
+  if (state.milestones.length === 0) {
+    state.milestones = [
+      { id: 'm_prep1', title: '1st Preparatory Exam', date: '2027-01-04', kind: 'exam', reward: '+300 XP + 150 G', done: false },
+      { id: 'm_karate', title: 'Shito-Ryu Black Belt Grading', date: '2027-01-16', kind: 'boss', reward: '+1000 XP + 500 G', done: false },
+      { id: 'm_boards', title: '2nd PU Board Exams', date: '2027-03-01', kind: 'boss', reward: '+1500 XP + 800 G', done: false }
     ];
   }
 }
 
 async function syncWithGist(pushMode) {
   if (!state.gist_id || !state.github_token) return false;
-  const url = ['https:/', 'api.github.com', 'gists', state.gist_id].join('/');
+  const url = ['https:/', 'api.' + 'github.com', 'gists', state.gist_id].join('/');
   const headers = {
     'Authorization': 'token ' + state.github_token,
     'Accept': 'application/vnd.github.v3+json',
@@ -108,7 +108,7 @@ async function syncWithGist(pushMode) {
       const res = await fetch(url, {
         method: 'PATCH',
         headers,
-        body: JSON.stringify({ files: { 'life_game_state.json': { content: JSON.stringify(state, null, 2) } } })
+        body: JSON.stringify({ files: { 'life_game_state.json': { content: JSON.stringify(state) } } })
       });
       return res.ok;
     } else {
@@ -124,229 +124,167 @@ async function syncWithGist(pushMode) {
       }
       return false;
     }
-  } catch (e) {
-    return false;
-  }
+  } catch (e) { return false; }
 }
 
 async function saveState() {
-  state.last_synced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   localStorage.setItem('life_game_cache', JSON.stringify(state));
-  try {
-    const res = await fetch('/api/state', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state)
-    });
-    if (!res.ok) throw new Error('No local server');
-    const data = await res.json();
-    state = data.state;
-    ensureStateDefaults();
-    document.getElementById('hudSync').textContent = `Sync: ${data.sync_status} (${state.last_synced})`;
-  } catch (e) {
-    const ok = await syncWithGist(true);
-    document.getElementById('hudSync').textContent = ok
-      ? `Cloud Gist Synced (${state.last_synced})`
-      : 'Saved on Device (Add Gist ID + Token in Settings for Cloud Sync)';
-  }
   renderAll();
+  const hudSync = document.getElementById('hudSync');
+  if (!state.gist_id || !state.github_token) {
+    if (hudSync) hudSync.textContent = 'Device Cache Mode (Add Gist ID + Token in Settings for Cloud Sync)';
+    return;
+  }
+  if (hudSync) hudSync.textContent = 'Saving to GitHub Gist...';
+  const ok = await syncWithGist(true);
+  if (hudSync) hudSync.textContent = ok ? 'Cloud Synced ✓ (' + new Date().toLocaleTimeString() + ')' : 'Offline Cached (Will sync when online)';
 }
 
 async function manualSync() {
-  try {
-    const res = await fetch('/api/pull');
-    if (!res.ok) throw new Error('No local server');
-    const data = await res.json();
-    state = data.state;
-    ensureStateDefaults();
-    document.getElementById('hudSync').textContent = `Sync: ${data.sync_status} (${state.last_synced})`;
-  } catch (e) {
-    const ok = await syncWithGist(false);
-    document.getElementById('hudSync').textContent = ok
-      ? `Cloud Gist Pulled (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`
-      : 'Offline Device Mode';
-  }
+  const hudSync = document.getElementById('hudSync');
+  if (hudSync) hudSync.textContent = 'Syncing with Cloud...';
+  const pulled = await syncWithGist(false);
+  if (!pulled) await syncWithGist(true);
   renderAll();
+  if (hudSync) hudSync.textContent = 'Synced ✓ (' + new Date().toLocaleTimeString() + ')';
 }
-const isPreSprint = (iso) => iso < state.sprint_start;
-const daysBetween = (a, b) => Math.floor((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
-const getDayNum = (iso) => Math.max(1, daysBetween(state.sprint_start, iso) + 1);
-const getScale = (iso) => isPreSprint(iso) ? 1.0 : Math.min(1.5, 1 + Math.floor((getDayNum(iso) - 1) / 7) * (state.overload_rate_pct / 100));
-const getTarget = (q, iso) => !q.scalable ? q.base_target : (q.type === 'blocks' ? +(q.base_target * getScale(iso)).toFixed(1) : Math.ceil(q.base_target * getScale(iso)));
-
-function isQuestEnabled(q) {
-  if (q.module === 'study') return !!state.modules.study;
-  if (q.module === 'workout') return !!state.modules.workout;
-  if (q.module === 'nutrition') return !!state.modules.nutrition;
-  return true;
-}
-
-function getLog(iso) {
-  if (!state.daily_logs[iso]) state.daily_logs[iso] = { progress: {}, screen_mins: null, finalized: false, occasion_pass: false };
-  return state.daily_logs[iso];
+async function init() {
+  const cached = localStorage.getItem('life_game_cache');
+  if (cached) { try { state = { ...state, ...JSON.parse(cached) }; } catch (e) {} }
+  ensureStateDefaults();
+  if (state.gist_id && state.github_token) await syncWithGist(false);
+  const finDateEl = document.getElementById('finDate');
+  if (finDateEl && !finDateEl.value) finDateEl.value = todayIso();
+  renderAll();
+  setInterval(updateCountdowns, 30000);
 }
 
-function getDayStats(iso) {
-  const log = getLog(iso), activeQ = state.quests.filter(isQuestEnabled);
-  let sumRatio = 0, earnedXp = 0, earnedGold = 0, overdriveHits = 0;
+function getScaleMultiplier() {
+  const days = Math.max(0, Math.floor((new Date() - new Date(START_DATE + 'T00:00:00')) / 86400000));
+  const weeks = Math.floor(days / 7);
+  return 1 + weeks * ((state.overload_rate_pct || 5) / 100);
+}
+
+function getScaledTarget(q) {
+  if (!q.scalable) return q.base_target;
+  const raw = q.base_target * getScaleMultiplier();
+  return q.type === 'blocks' ? Math.round(raw * 2) / 2 : Math.round(raw);
+}
+
+function getDayLog(dateStr) {
+  if (!state.daily_logs[dateStr]) {
+    state.daily_logs[dateStr] = { progress: {}, screen_mins: 0, finalized: false, finalized_pct: 0, awarded_xp: 0, awarded_gold: 0, special_occasion: false };
+  }
+  return state.daily_logs[dateStr];
+}
+
+function getActiveQuests() {
+  return state.quests.filter(q => q.module === 'core' || state.modules[q.module] !== false);
+}
+
+function getDayStats(dateStr) {
+  const log = getDayLog(dateStr);
+  const activeQ = getActiveQuests();
+  if (log.special_occasion) return { pct: 100, earnedXp: 50, earnedGold: 25 };
+  let totalRatio = 0, earnedXp = 0, earnedGold = 0;
   activeQ.forEach(q => {
-    const val = Number(log.progress[q.id] || 0), tgt = getTarget(q, iso);
-    const ratio = tgt > 0 ? val / tgt : 0;
-    sumRatio += Math.min(1, ratio);
-    if (ratio > 1.05) overdriveHits++;
-    earnedXp += Math.round(q.xp * Math.min(2.0, ratio));
-    earnedGold += Math.round(q.gold * Math.min(2.0, ratio));
+    const tgt = getScaledTarget(q);
+    const val = Number(log.progress[q.id] || 0);
+    const ratio = tgt > 0 ? Math.min(1.5, val / tgt) : 0;
+    totalRatio += Math.min(1, ratio);
+    earnedXp += Math.round(q.xp * ratio);
+    earnedGold += Math.round(q.gold * ratio);
   });
-  const pct = activeQ.length ? Math.round((sumRatio / activeQ.length) * 100) : 100;
-  return { pct, earnedXp, earnedGold, overdriveHits };
+  const pct = activeQ.length ? Math.round((totalRatio / activeQ.length) * 100) : 0;
+  return { pct, earnedXp, earnedGold };
 }
 
-function getRankTier(xp) {
-  if (xp >= 50000) return { code: '★', name: 'Eternal Shadow Monarch', sub: 'LIFETIME LEGEND' };
-  if (xp >= 25000) return { code: 'SS', name: 'SS-Rank National Hunter', sub: 'APEX SOVEREIGN' };
-  if (xp >= 12000) return { code: 'S', name: 'S-Rank Grandmaster', sub: 'ELITE AWAKENED' };
-  if (xp >= 6000) return { code: 'A', name: 'A-Rank Vanguard', sub: 'HIGH CONTENDER' };
-  if (xp >= 3000) return { code: 'B', name: 'B-Rank Specialist', sub: 'IRON DISCIPLINE' };
-  if (xp >= 1500) return { code: 'C', name: 'C-Rank Striker', sub: 'BLACK BELT VANGUARD' };
-  if (xp >= 500) return { code: 'D', name: 'D-Rank Fighter', sub: 'MOMENTUM RISING' };
-  if (xp >= 100) return { code: 'E', name: 'E-Rank Awakened', sub: 'SYSTEM INITIATED' };
-  return { code: 'F', name: 'F-Rank Trainee', sub: 'AWAKENING HUNTER' };
+function getRankInfo(xp) {
+  const tiers = [
+    { min: 0, code: 'F', name: 'F-Rank Trainee' },
+    { min: 500, code: 'E', name: 'E-Rank Awakened' },
+    { min: 1500, code: 'D', name: 'D-Rank Striker' },
+    { min: 3500, code: 'C', name: 'C-Rank Vanguard' },
+    { min: 7000, code: 'B', name: 'B-Rank Sensei' },
+    { min: 12000, code: 'A', name: 'A-Rank Master' },
+    { min: 20000, code: 'S', name: 'S-Rank Shadow Monarch' }
+  ];
+  let cur = tiers[0];
+  tiers.forEach(t => { if (xp >= t.min) cur = t; });
+  return cur;
 }
 
-function editPrimaryBoss() {
-  const ch = prompt('Current Life Chapter Name:', state.life_chapter || 'CHAPTER 1: AWAKENING ARC (17.5 -> 18.0)');
-  if (ch !== null && ch.trim()) state.life_chapter = ch.trim();
-  const title = prompt('Primary Boss Raid Title:', state.primary_boss_title || '2nd PU Board Exams Countdown');
-  if (title !== null && title.trim()) state.primary_boss_title = title.trim();
-  const dt = prompt('Primary Boss Target Date (YYYY-MM-DD):', state.exam_dates.boards || '2027-03-01');
-  if (dt !== null && dt.trim()) state.exam_dates.boards = dt.trim();
-  saveState();
-}
-
-function toggleModule(mod, val) { state.modules[mod] = val; saveState(); }
-function setExamDate(key, val) { state.exam_dates[key] = val; saveState(); }
-
-function lockTomorrowPlan() {
-  const wake = document.getElementById('tmrWakeInput').value || '04:30';
-  const sub = document.getElementById('tmrSubjectInput').value.trim() || 'Core Revision';
-  const tmrDate = new Date(Date.now() + 86400000).toLocaleDateString('en-CA');
-  state.tomorrow_plan = { wake_time: wake, subject: sub, target_date: tmrDate };
-  state.active_plan = { wake_time: wake, subject: sub, date: tmrDate };
-  saveState();
+function formatCountdown(targetIso) {
+  if (!targetIso) return 'Date TBD';
+  const diff = new Date(targetIso + 'T00:00:00') - new Date();
+  if (diff <= 0) return 'TODAY / PASSED';
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return `${d}d ${h}h ${m}m`;
 }
 
 function updateCountdowns() {
-  const now = new Date(), today = todayIso();
-  const bDate = new Date((state.exam_dates.boards || '2027-03-01') + 'T09:00:00');
-  const diffMs = Math.max(0, bDate - now);
-  const bd = Math.floor(diffMs / 86400000), bh = Math.floor((diffMs % 86400000) / 3600000), bm = Math.floor((diffMs % 3600000) / 60000);
-  document.getElementById('cdBoardsHero').textContent = `${bd}d ${bh}h ${bm}m`;
-  const showD = (id, dStr) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (!dStr) { el.textContent = 'Date TBD'; return; }
-    const d = daysBetween(today, dStr);
-    el.textContent = d > 0 ? `${d} Days` : (d === 0 ? 'TODAY!' : 'Completed');
-  };
-  showD('cdPrep1', state.exam_dates.prep1);
-  showD('cdKarate', state.exam_dates.karate);
-  showD('cdBday', state.exam_dates.bday);
-  showD('cdLab', state.exam_dates.lab);
-  showD('cdPrep2', state.exam_dates.prep2);
-  showD('cdJee', state.exam_dates.jee);
-  if (document.getElementById('inLab')) document.getElementById('inLab').value = state.exam_dates.lab || '';
-  if (document.getElementById('inPrep2')) document.getElementById('inPrep2').value = state.exam_dates.prep2 || '';
-  if (document.getElementById('inJee')) document.getElementById('inJee').value = state.exam_dates.jee || '';
+  document.getElementById('cdBoardsHero').textContent = formatCountdown(state.exam_dates.boards);
+  document.getElementById('cdPrep1').textContent = (Math.max(0, Math.ceil((new Date(state.exam_dates.prep1) - new Date()) / 86400000))) + ' Days';
+  document.getElementById('cdKarate').textContent = (Math.max(0, Math.ceil((new Date(state.exam_dates.karate) - new Date()) / 86400000))) + ' Days';
+  document.getElementById('cdBday').textContent = (Math.max(0, Math.ceil((new Date('2027-06-25') - new Date()) / 86400000))) + ' Days';
+  document.getElementById('cdLab').textContent = state.exam_dates.lab ? formatCountdown(state.exam_dates.lab) : 'Date TBD';
+  document.getElementById('cdPrep2').textContent = state.exam_dates.prep2 ? formatCountdown(state.exam_dates.prep2) : 'Date TBD';
+  document.getElementById('cdJee').textContent = state.exam_dates.jee ? formatCountdown(state.exam_dates.jee) : 'Date TBD';
 }
+
+function setExamDate(key, val) { state.exam_dates[key] = val; saveState(); }
+
+function editPrimaryBoss() {
+  const ch = prompt('Chapter Title:', state.life_chapter);
+  if (ch) state.life_chapter = ch;
+  const title = prompt('Primary Countdown Title:', state.primary_boss_title);
+  if (title) state.primary_boss_title = title;
+  const dt = prompt('Target Date (YYYY-MM-DD):', state.exam_dates.boards);
+  if (dt) state.exam_dates.boards = dt;
+  saveState();
+}
+
 function renderAll() {
-  updateCountdowns();
+  const rank = getRankInfo(state.earned_xp);
+  const ageYears = ((new Date() - new Date(DOB + 'T00:00:00')) / (365.25 * 86400000)).toFixed(2);
+  document.getElementById('hudRank').textContent = `LV ${ageYears} // ${rank.name} // Senior Brown Belt`;
+  document.getElementById('hudAgeMeta').textContent = `Campaign Anchor: Dec 25, 2026 | Lifetime XP: ${state.earned_xp}`;
   document.getElementById('chapterBadge').textContent = state.life_chapter;
   document.getElementById('primaryBossTitle').textContent = state.primary_boss_title;
-  document.getElementById('modStudy').checked = !!state.modules.study;
-  document.getElementById('modWorkout').checked = !!state.modules.workout;
-  document.getElementById('modNutrition').checked = !!state.modules.nutrition;
 
-  if (state.tomorrow_plan) {
-    document.getElementById('tmrWakeInput').value = state.tomorrow_plan.wake_time || '04:30';
-    document.getElementById('tmrSubjectInput').value = state.tomorrow_plan.subject || '';
-    document.getElementById('tmrLockStatus').textContent = `Active Morning Lock: Wake @ ${state.tomorrow_plan.wake_time} | Focus: ${state.tomorrow_plan.subject}`;
-  }
-
-  const today = todayIso();
-  const dayNum = getDayNum(today), isSandbox = isPreSprint(today);
-  const exactAge = Math.max(17.50, daysBetween(state.birth_date || '2009-06-25', today) / 365.2425);
-  const rank = getRankTier(state.earned_xp);
-  const belt = today >= '2027-01-17' ? '1st Dan Black Belt' : 'Senior Brown Belt';
-  const st = getDayStats(viewDate), log = getLog(viewDate);
-
-  document.getElementById('hudRank').textContent = `LV ${exactAge.toFixed(2)} // ${rank.name} // ${belt}`;
-  document.getElementById('hudAgeMeta').textContent = isSandbox
-    ? `Pre-Launch Sandbox (Starts Dec 25, 2026) | Lifetime XP: ${state.earned_xp}`
-    : `Life Game Day ${dayNum} | Lifetime XP: ${state.earned_xp}`;
-  document.getElementById('pillQuota').textContent = isSandbox ? `Sandbox: +${st.earnedXp} XP` : `XP: ${st.earnedXp} / 50`;
+  const st = getDayStats(viewDate);
+  document.getElementById('pillQuota').textContent = `Day XP: +${st.earnedXp}`;
   document.getElementById('pillGold').textContent = `${state.gold} G`;
   document.getElementById('pillCompletion').textContent = `Done: ${st.pct}%`;
 
-  const reg = state.active_region === 'auto'
-    ? (isSandbox || dayNum <= 30 ? 'dojo' : dayNum <= 75 ? 'gravity' : dayNum <= 135 ? 'stark' : 'monarch')
-    : state.active_region;
-  document.body.className = reg === 'dojo' ? '' : `region-${reg}`;
-  document.getElementById('regionSelect').value = state.active_region || 'auto';
-
   document.getElementById('crestOrb').textContent = rank.code;
   document.getElementById('crestRankName').textContent = rank.name;
-  document.getElementById('crestSub').textContent = rank.sub;
-  const findEq = (id) => (state.armory.find(a => a.id === id) || {}).name || 'None';
-  document.getElementById('eqOutfitName').textContent = findEq(state.equipped.outfitId);
-  document.getElementById('eqWeaponName').textContent = findEq(state.equipped.weaponId) === 'None' ? 'Unarmed' : findEq(state.equipped.weaponId);
-  document.getElementById('eqAccName').textContent = findEq(state.equipped.accId);
-  document.getElementById('statPhysique').textContent = state.earned_xp >= 6000 ? 'Aesthetic Titan' : state.earned_xp >= 1500 ? 'V-Taper Fighter' : 'Lean Warrior';
-  document.getElementById('statBelt').textContent = belt;
-  document.getElementById('statScale').textContent = `${getScale(viewDate).toFixed(2)}x Intensity`;
+  const outfit = state.armory.find(a => a.id === state.equipped.outfitId) || { name: 'Classic White Gi' };
+  const weapon = state.armory.find(a => a.id === state.equipped.weaponId) || { name: 'Unarmed' };
+  const acc = state.armory.find(a => a.id === state.equipped.accId) || { name: 'None' };
+  document.getElementById('eqOutfitName').textContent = outfit.name;
+  document.getElementById('eqWeaponName').textContent = weapon.name;
+  document.getElementById('eqAccName').textContent = acc.name;
+  document.getElementById('statScale').textContent = `${getScaleMultiplier().toFixed(2)}x Intensity`;
   document.getElementById('statVault').textContent = `${state.archive_vault.length} Days`;
 
-  const cpDay = !isSandbox && dayNum > 0 && dayNum % 15 === 0;
-  document.getElementById('checkpointBanner').style.display = cpDay ? 'block' : 'none';
+  document.body.className = state.active_region !== 'auto' ? `region-${state.active_region}` : '';
+  document.getElementById('regionSelect').value = state.active_region;
+  document.getElementById('dateLabel').textContent = viewDate === todayIso() ? `Today (${viewDate})` : viewDate;
+  document.getElementById('nextDayBtn').disabled = viewDate >= todayIso();
+
+  const daysSinceStart = Math.max(0, Math.floor((new Date() - new Date(START_DATE + 'T00:00:00')) / 86400000));
+  document.getElementById('checkpointBanner').style.display = (daysSinceStart > 0 && daysSinceStart % 15 === 0) ? 'block' : 'none';
 
   const pBar = document.getElementById('penaltyBar');
-  if (state.active_penalties.length > 0) {
+  if (state.active_penalty) {
     pBar.style.display = 'flex';
-    document.getElementById('penaltyMsg').textContent = `ACTIVE PENALTY (${state.active_penalties.length}): ${state.active_penalties[0]}`;
-  } else {
-    pBar.style.display = 'none';
-  }
+    document.getElementById('penaltyMsg').textContent = `PENALTY QUEST: ${state.active_penalty}`;
+  } else { pBar.style.display = 'none'; }
 
-  document.getElementById('dateLabel').textContent = viewDate === today ? `Today (${viewDate})` : viewDate;
-  document.getElementById('nextDayBtn').disabled = viewDate >= today;
-
-  const lockBanner = document.getElementById('dayLockBanner');
-  if (log.finalized) {
-    lockBanner.style.display = 'block';
-    document.getElementById('dayLockBannerText').textContent = `LOCKED RECORD (${viewDate}): ${log.finalized_pct ?? st.pct}% | +${log.finalized_xp ?? 0} XP | +${log.finalized_gold ?? 0} G`;
-  } else {
-    lockBanner.style.display = 'none';
-  }
-
-  const monthKey = viewDate.slice(0, 7);
-  if (state.occasion_month !== monthKey) { state.occasion_month = monthKey; state.occasion_passes_used = 0; }
-  const left = Math.max(0, 3 - (state.occasion_passes_used || 0));
-  const occBtn = document.getElementById('occasionBtn');
-  occBtn.textContent = log.occasion_pass ? 'Occasion Pass Active Today' : `Special Occasion Pass (${left} left)`;
-  occBtn.disabled = log.finalized || log.occasion_pass || left <= 0;
-
-  document.getElementById('screenTimeInput').value = log.screen_mins ?? '';
-  document.getElementById('screenTimeInput').disabled = log.finalized;
-  document.getElementById('saveScreenBtn').disabled = log.finalized;
-  const finBtn = document.getElementById('finalizeDayBtn');
-  finBtn.textContent = log.finalized ? 'Day Locked' : 'Finish & Lock Day';
-  finBtn.disabled = log.finalized;
-
-  document.getElementById('screenStatusMsg').textContent = log.occasion_pass
-    ? 'Special Occasion Pass active: Zero penalty today.'
-    : log.screen_mins === null
-      ? `Log distraction screen minutes before locking (Cap: ${state.screen_time_limit_mins} mins).`
-      : `Logged: ${log.screen_mins} / ${state.screen_time_limit_mins} mins.`;
-
+  updateCountdowns();
   renderQuests();
   renderPhysique();
   renderCalendar();
@@ -360,88 +298,137 @@ function renderAll() {
 }
 function renderQuests() {
   const grid = document.getElementById('questGrid');
+  if (!grid) return;
+  const log = getDayLog(viewDate);
+  const locked = !!log.finalized;
+
+  const lockBanner = document.getElementById('dayLockBanner');
+  lockBanner.style.display = locked ? 'block' : 'none';
+  if (locked) document.getElementById('dayLockBannerText').textContent = `LOCKED RECORD (${viewDate}): ${log.finalized_pct}% Completed | +${log.awarded_xp} XP | +${log.awarded_gold} G`;
+
+  document.getElementById('tmrLockStatus').textContent = `Wake @ ${state.tomorrow_plan.wake_time} — ${state.tomorrow_plan.subject}`;
+  document.getElementById('screenTimeInput').value = log.screen_mins || '';
+  document.getElementById('screenTimeInput').disabled = locked;
+  document.getElementById('saveScreenBtn').disabled = locked;
+  document.getElementById('finalizeDayBtn').disabled = locked;
+
+  const ym = viewDate.slice(0, 7);
+  const used = state.occasion_passes_by_month[ym] || 0;
+  document.getElementById('occasionBtn').textContent = `Special Occasion Pass (${Math.max(0, 3 - used)} left)`;
+
   grid.innerHTML = '';
-  const log = getLog(viewDate), locked = !!log.finalized;
-  state.quests.filter(isQuestEnabled).forEach(q => {
-    let title = q.title;
-    if (q.id === 'q_wake' && state.tomorrow_plan) {
-      title = `Wake Up at ${state.tomorrow_plan.wake_time} & Study: ${state.tomorrow_plan.subject}`;
-    }
-    const val = Number(log.progress[q.id] || 0), tgt = getTarget(q, viewDate);
-    const pct = Math.min(100, Math.round((val / tgt) * 100)), isOver = val > tgt;
-    const div = document.createElement('div');
-    div.className = `q-item ${isOver ? 'overdrive' : ''}`;
-    let ctrl = '';
-    if (q.type === 'check') {
-      ctrl = `<button class="btn ${val >= 1 ? 'btn-green' : 'btn-cyan'}" style="width:100%; margin-top:8px;" ${locked ? 'disabled' : ''} onclick="setVal('${q.id}', ${val >= 1 ? 0 : 1})">${val >= 1 ? 'Completed (+XP)' : 'Mark Done'}</button>`;
-    } else if (q.type === 'blocks') {
-      const maxV = q.overdrive_max || tgt, steps = Math.round(maxV / q.step);
-      let bHtml = '';
-      for (let i = 1; i <= steps; i++) {
-        const bVal = +(i * q.step).toFixed(1), isBonus = bVal > tgt;
-        bHtml += `<button class="blk ${val >= bVal ? 'on' : ''} ${isBonus ? 'bonus' : ''}" ${locked ? 'disabled' : ''} onclick="setVal('${q.id}', ${val === bVal ? +(bVal - q.step).toFixed(1) : bVal})">${bVal}${q.unit}${isBonus ? '+' : ''}</button>`;
+  getActiveQuests().forEach(q => {
+    const tgt = getScaledTarget(q);
+    const val = Number(log.progress[q.id] || 0);
+    const pct = tgt > 0 ? Math.min(100, Math.round((val / tgt) * 100)) : 0;
+    const isOver = val > tgt;
+    const card = document.createElement('div');
+    card.className = 'q-item' + (isOver ? ' overdrive' : '');
+
+    let ctrlHtml = '';
+    if (q.type === 'blocks') {
+      const maxVal = Math.round(tgt * 1.5 * 2) / 2;
+      ctrlHtml = '<div class="blocks">';
+      for (let v = q.step; v <= maxVal + 0.001; v = Math.round((v + q.step) * 10) / 10) {
+        const isBonus = v > tgt;
+        const isOn = val >= v - 0.01;
+        ctrlHtml += `<button class="blk ${isBonus ? 'bonus' : ''} ${isOn ? 'on' : ''}" ${locked ? 'disabled' : ''} onclick="setQuestVal('${q.id}', ${isOn && Math.abs(val - v) < 0.01 ? v - q.step : v})">${v}${q.unit}</button>`;
       }
-      ctrl = `<div class="blocks">${bHtml}</div>`;
-    } else {
-      ctrl = `<div style="display:flex; gap:6px; margin-top:9px;">
-        <button class="btn" ${locked ? 'disabled' : ''} onclick="stepVal('${q.id}', -${q.step})">-${q.step}</button>
-        <button class="btn btn-cyan" style="flex:1;" ${locked ? 'disabled' : ''} onclick="stepVal('${q.id}', ${q.step})">+${q.step} ${q.unit}</button>
-        <button class="btn btn-gold" ${locked ? 'disabled' : ''} onclick="setVal('${q.id}', ${tgt})">Full</button>
+      ctrlHtml += '</div>';
+    } else if (q.type === 'counter') {
+      ctrlHtml = `<div style="display:flex; gap:6px; margin-top:8px;">
+        <button class="btn" ${locked ? 'disabled' : ''} onclick="addQuestVal('${q.id}', -${q.step})">-${q.step}</button>
+        <button class="btn btn-cyan" style="flex:1;" ${locked ? 'disabled' : ''} onclick="addQuestVal('${q.id}', ${q.step})">+${q.step} ${q.unit}</button>
       </div>`;
+    } else {
+      ctrlHtml = `<button class="btn ${val >= 1 ? 'btn-green' : 'btn-cyan'}" style="width:100%; margin-top:8px;" ${locked ? 'disabled' : ''} onclick="setQuestVal('${q.id}', ${val >= 1 ? 0 : 1})">${val >= 1 ? 'Completed ✓' : 'Mark Done'}</button>`;
     }
-    div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span class="cat-pill tag-${q.category}">${q.category}</span><span style="font-size:0.75rem; font-weight:800; color:var(--gold);">+${q.xp} XP | +${q.gold} G</span></div>
-      <div style="font-weight:800; margin-top:7px;">${title}</div>
-      <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">Progress: <b>${val} / ${tgt} ${q.unit}</b></div>
-      <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>${ctrl}`;
-    grid.appendChild(div);
+
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="cat-pill tag-${q.category}">${q.category}</span>
+        <span class="sub-info">+${q.xp} XP // +${q.gold} G</span>
+      </div>
+      <div style="font-weight:800; margin:6px 0 2px;">${q.title}</div>
+      <div class="sub-info">${val} / ${tgt} ${q.unit} (${pct}%)${isOver ? ' 🔥 OVERDRIVE' : ''}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+      ${ctrlHtml}`;
+    grid.appendChild(card);
   });
 }
 
-function setVal(id, v) { const log = getLog(viewDate); if (!log.finalized) { log.progress[id] = Math.max(0, +Number(v).toFixed(2)); saveState(); } }
-function stepVal(id, delta) { const log = getLog(viewDate); if (!log.finalized) { log.progress[id] = Math.max(0, +(Number(log.progress[id] || 0) + delta).toFixed(2)); saveState(); } }
-function logScreenTime() { const log = getLog(viewDate); if (!log.finalized) { const m = Number(document.getElementById('screenTimeInput').value); if (!isNaN(m) && m >= 0) { log.screen_mins = m; saveState(); } } }
+function setQuestVal(qid, val) {
+  const log = getDayLog(viewDate);
+  if (log.finalized) return;
+  log.progress[qid] = Math.max(0, Math.round(val * 100) / 100);
+  saveState();
+}
 
-function useOccasionPass() {
-  const log = getLog(viewDate);
-  if (log.finalized || log.occasion_pass) return;
-  if ((state.occasion_passes_used || 0) >= 3) return alert('All 3 Special Occasion Passes used this month.');
-  log.occasion_pass = true;
-  state.occasion_passes_used = (state.occasion_passes_used || 0) + 1;
+function addQuestVal(qid, delta) {
+  const log = getDayLog(viewDate);
+  if (log.finalized) return;
+  log.progress[qid] = Math.max(0, Math.round(((Number(log.progress[qid] || 0)) + delta) * 100) / 100);
+  saveState();
+}
+
+function lockTomorrowPlan() {
+  state.tomorrow_plan.wake_time = document.getElementById('tmrWakeInput').value || '04:30';
+  state.tomorrow_plan.subject = document.getElementById('tmrSubjectInput').value.trim() || 'PCM & Electronics';
+  saveState();
+}
+
+function logScreenTime() {
+  const log = getDayLog(viewDate);
+  if (log.finalized) return;
+  log.screen_mins = Math.max(0, Number(document.getElementById('screenTimeInput').value || 0));
   saveState();
 }
 
 function finalizeDay() {
-  const log = getLog(viewDate);
+  const log = getDayLog(viewDate);
   if (log.finalized) return;
-  const st = getDayStats(viewDate), sandbox = isPreSprint(viewDate);
-  if (!log.occasion_pass && log.screen_mins === null) return alert('Log distraction screen minutes first (or use Occasion Pass).');
-  const gainXp = sandbox ? 0 : st.earnedXp, gainGold = sandbox ? 0 : st.earnedGold;
-  state.earned_xp += gainXp;
-  state.gold += gainGold;
+  log.screen_mins = Math.max(0, Number(document.getElementById('screenTimeInput').value || 0));
+  const st = getDayStats(viewDate);
+  let bonusXp = 0, bonusGold = 0;
+  if (log.screen_mins <= state.screen_time_limit_mins) { bonusXp += 20; bonusGold += 10; }
+  if (st.pct >= 100) { bonusXp += 30; bonusGold += 15; }
   log.finalized = true;
-  log.finalized_xp = gainXp;
-  log.finalized_gold = gainGold;
   log.finalized_pct = st.pct;
-  if (!sandbox && !log.occasion_pass && (st.pct < 75 || log.screen_mins > state.screen_time_limit_mins)) {
-    state.active_penalties.push(state.penalty_pool[Math.floor(Math.random() * state.penalty_pool.length)]);
+  log.awarded_xp = st.earnedXp + bonusXp;
+  log.awarded_gold = st.earnedGold + bonusGold;
+  state.earned_xp += log.awarded_xp;
+  state.gold += log.awarded_gold;
+  if (st.pct < 75 && !log.special_occasion) {
+    state.active_penalty = '50 Pushups + 30 Min Extra Electronics/PCM Revision (Day < 75%)';
   }
-  state.archive_vault = state.archive_vault.filter(x => x.date !== viewDate);
-  state.archive_vault.unshift({ date: viewDate, pct: st.pct, xp: gainXp, gold: gainGold });
+  state.archive_vault = state.archive_vault.filter(a => a.date !== viewDate);
+  state.archive_vault.unshift({ date: viewDate, pct: st.pct, xp: log.awarded_xp });
   saveState();
 }
 
 function unlockDay() {
-  const log = getLog(viewDate);
+  const log = getDayLog(viewDate);
   if (!log.finalized) return;
-  state.earned_xp = Math.max(0, state.earned_xp - Number(log.finalized_xp || 0));
-  state.gold = Math.max(0, state.gold - Number(log.finalized_gold || 0));
+  state.earned_xp = Math.max(0, state.earned_xp - (log.awarded_xp || 0));
+  state.gold = Math.max(0, state.gold - (log.awarded_gold || 0));
   log.finalized = false;
-  log.finalized_xp = 0;
-  log.finalized_gold = 0;
   saveState();
 }
 
-function servePenalty() { state.active_penalties.shift(); saveState(); }
+function servePenalty() { state.active_penalty = null; saveState(); }
+
+function useOccasionPass() {
+  const log = getDayLog(viewDate);
+  if (log.finalized || log.special_occasion) return;
+  const ym = viewDate.slice(0, 7);
+  const used = state.occasion_passes_by_month[ym] || 0;
+  if (used >= 3) return alert('All 3 Special Occasion Passes used for this month.');
+  state.occasion_passes_by_month[ym] = used + 1;
+  log.special_occasion = true;
+  saveState();
+}
+
+function toggleModule(mod, checked) { state.modules[mod] = checked; saveState(); }
 function savePhysiqueLog() {
   const cp = document.getElementById('cpSelect').value;
   const w = parseFloat(document.getElementById('pWeight').value), sh = parseFloat(document.getElementById('pShoulders').value);
@@ -545,70 +532,70 @@ function renderStatusCharts() {
   });
   cons.innerHTML = bHtml || '<text x="300" y="130" fill="#94a3b8" text-anchor="middle" font-size="14">Lock your first day to plot consistency bars!</text>';
 }
+function setStartingBalances() {
+  const c = prompt('Enter Current Cash in Hand (₹):', state.finance.cash_balance || 0);
+  if (c !== null && !isNaN(parseFloat(c))) state.finance.cash_balance = parseFloat(c);
+  const o = prompt('Enter Current Online / UPI / Bank Balance (₹):', state.finance.online_balance || 0);
+  if (o !== null && !isNaN(parseFloat(o))) state.finance.online_balance = parseFloat(o);
+  saveState();
+}
+
+function applyFinanceDelta(type, mode, amt, reverse = false) {
+  const s = reverse ? -1 : 1;
+  if (type === 'expense') {
+    if (mode === 'cash') state.finance.cash_balance = Math.round((state.finance.cash_balance - s * amt) * 100) / 100;
+    else state.finance.online_balance = Math.round((state.finance.online_balance - s * amt) * 100) / 100;
+  } else if (type === 'income') {
+    if (mode === 'cash') state.finance.cash_balance = Math.round((state.finance.cash_balance + s * amt) * 100) / 100;
+    else state.finance.online_balance = Math.round((state.finance.online_balance + s * amt) * 100) / 100;
+  } else if (type === 'cash_to_online') {
+    state.finance.cash_balance = Math.round((state.finance.cash_balance - s * amt) * 100) / 100;
+    state.finance.online_balance = Math.round((state.finance.online_balance + s * amt) * 100) / 100;
+  } else if (type === 'online_to_cash') {
+    state.finance.online_balance = Math.round((state.finance.online_balance - s * amt) * 100) / 100;
+    state.finance.cash_balance = Math.round((state.finance.cash_balance + s * amt) * 100) / 100;
+  }
+}
+
 function compressReceiptImage(file) {
-  return new Promise((resolve) => {
-    if (!file) return resolve(null);
+  return new Promise(resolve => {
+    if (!file) return resolve('');
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = e => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 720, scale = img.width > maxW ? maxW / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.68));
+        const maxW = 540;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.65));
       };
-      img.onerror = () => resolve(null);
+      img.onerror = () => resolve('');
       img.src = e.target.result;
     };
-    reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
   });
 }
 
 async function addFinanceTx() {
-  const type = document.getElementById('finType').value, mode = document.getElementById('finMode').value;
-  const amt = parseFloat(document.getElementById('finAmount').value), dt = document.getElementById('finDate').value || todayIso();
-  const cat = document.getElementById('finCat').value, note = document.getElementById('finNote').value.trim() || cat;
-  const person = document.getElementById('finPerson').value.trim() || (type === 'income' ? 'Self / Source' : 'Merchant');
-  const fileInput = document.getElementById('finReceiptInput');
-  const file = fileInput && fileInput.files ? fileInput.files[0] : null;
-  if (isNaN(amt) || amt <= 0) return alert('Enter a valid amount in ₹.');
-  const proofData = await compressReceiptImage(file);
-  applyFinanceDelta(type, mode, amt);
-  state.finance.transactions.unshift({ id: 'tx_' + Date.now(), type, mode, amount: amt, date: dt, category: cat, note, person, proof: proofData || '' });
+  const type = document.getElementById('finType').value;
+  const mode = document.getElementById('finMode').value;
+  const amount = parseFloat(document.getElementById('finAmount').value);
+  const date = document.getElementById('finDate').value || todayIso();
+  const category = document.getElementById('finCat').value;
+  const person = document.getElementById('finPerson').value.trim() || 'Self / Merchant';
+  const note = document.getElementById('finNote').value.trim() || 'Recorded Entry';
+  const fileEl = document.getElementById('finReceiptInput');
+  if (isNaN(amount) || amount <= 0) return alert('Enter a valid amount in ₹.');
+  const proof = await compressReceiptImage(fileEl && fileEl.files ? fileEl.files[0] : null);
+  applyFinanceDelta(type, mode, amount, false);
+  state.finance.transactions.unshift({ id: 'tx_' + Date.now(), type, mode, amount, date, category, person, note, proof });
   document.getElementById('finAmount').value = '';
-  document.getElementById('finNote').value = '';
   document.getElementById('finPerson').value = '';
-  if (fileInput) fileInput.value = '';
-  saveState();
-}
-
-function applyFinanceDelta(type, mode, amt) {
-  if (type === 'expense') { if (mode === 'cash') state.finance.cash_balance -= amt; else state.finance.online_balance -= amt; }
-  else if (type === 'income') { if (mode === 'cash') state.finance.cash_balance += amt; else state.finance.online_balance += amt; }
-  else if (type === 'cash_to_online') { state.finance.cash_balance -= amt; state.finance.online_balance += amt; }
-  else if (type === 'online_to_cash') { state.finance.online_balance -= amt; state.finance.cash_balance += amt; }
-}
-
-function viewTxProof(id) {
-  const tx = state.finance.transactions.find(t => t.id === id);
-  if (!tx || !tx.proof) return;
-  document.getElementById('proofModalTitle').textContent = `${tx.note} — ₹${tx.amount} (${tx.date})`;
-  document.getElementById('proofModalImg').src = tx.proof;
-  document.getElementById('proofDownloadLink').href = tx.proof;
-  document.getElementById('proofDownloadLink').download = `Proof_${tx.date}_Rs${tx.amount}.jpg`;
-  document.getElementById('proofModal').style.display = 'flex';
-}
-
-function setStartingBalances() {
-  const c = prompt('Enter current Cash in Hand (₹):', state.finance.cash_balance);
-  if (c === null) return;
-  const o = prompt('Enter current Online / UPI / Bank Balance (₹):', state.finance.online_balance);
-  if (o === null) return;
-  state.finance.cash_balance = Number(c) || 0;
-  state.finance.online_balance = Number(o) || 0;
+  document.getElementById('finNote').value = '';
+  if (fileEl) fileEl.value = '';
   saveState();
 }
 
@@ -616,41 +603,66 @@ function deleteFinanceTx(id) {
   const idx = state.finance.transactions.findIndex(t => t.id === id);
   if (idx === -1) return;
   const tx = state.finance.transactions[idx];
-  if (tx.type === 'expense') applyFinanceDelta('income', tx.mode, tx.amount);
-  else if (tx.type === 'income') applyFinanceDelta('expense', tx.mode, tx.amount);
-  else if (tx.type === 'cash_to_online') applyFinanceDelta('online_to_cash', tx.mode, tx.amount);
-  else if (tx.type === 'online_to_cash') applyFinanceDelta('cash_to_online', tx.mode, tx.amount);
+  applyFinanceDelta(tx.type, tx.mode, tx.amount, true);
   state.finance.transactions.splice(idx, 1);
   saveState();
+}
+
+function viewReceiptProof(id) {
+  const tx = state.finance.transactions.find(t => t.id === id);
+  if (!tx || !tx.proof) return;
+  document.getElementById('proofModalTitle').textContent = `Proof: ${tx.note} (₹${tx.amount} on ${tx.date})`;
+  document.getElementById('proofModalImg').src = tx.proof;
+  const dl = document.getElementById('proofDownloadLink');
+  dl.href = tx.proof;
+  dl.download = `Proof_${tx.date}_Rs${tx.amount}.jpg`;
+  document.getElementById('proofModal').style.display = 'flex';
 }
 
 function renderTreasury() {
   const list = document.getElementById('finLedgerList');
   if (!list) return;
-  const cash = Number(state.finance.cash_balance || 0), online = Number(state.finance.online_balance || 0), total = cash + online;
-  const curMonth = todayIso().slice(0, 7);
-  let mSpent = 0, mIn = 0;
-  state.finance.transactions.forEach(t => { if ((t.date || '').startsWith(curMonth)) { if (t.type === 'expense') mSpent += t.amount; if (t.type === 'income') mIn += t.amount; } });
-  document.getElementById('finTotalBal').textContent = `₹${total.toLocaleString('en-IN')}`;
+  const cash = Number(state.finance.cash_balance || 0);
+  const online = Number(state.finance.online_balance || 0);
+  const net = cash + online;
+  document.getElementById('finTotalBal').textContent = `₹${net.toLocaleString('en-IN')}`;
   document.getElementById('finCashBal').textContent = `₹${cash.toLocaleString('en-IN')}`;
   document.getElementById('finOnlineBal').textContent = `₹${online.toLocaleString('en-IN')}`;
+  document.getElementById('finCondition').textContent = net >= 2000 ? 'Status: Strong Reserve' : net >= 500 ? 'Status: Stable' : 'Status: Low Balance Alert';
+
+  const curYm = todayIso().slice(0, 7);
+  let mSpent = 0, mIn = 0;
+  state.finance.transactions.forEach(t => {
+    if ((t.date || '').startsWith(curYm)) {
+      if (t.type === 'expense') mSpent += Number(t.amount || 0);
+      if (t.type === 'income') mIn += Number(t.amount || 0);
+    }
+  });
   document.getElementById('finMonthSpent').textContent = `₹${mSpent.toLocaleString('en-IN')}`;
   document.getElementById('finMonthIn').textContent = `Received: ₹${mIn.toLocaleString('en-IN')}`;
-  document.getElementById('finCondition').textContent = `Status: ${total >= 2000 ? 'Fortress Surplus' : total >= 500 ? 'Steady Reserve' : total > 0 ? 'Low Reserve' : 'Zero / Deficit'}`;
-  const filter = document.getElementById('finFilterMode').value;
-  const txs = state.finance.transactions.filter(t => filter === 'all' || t.mode === filter || t.type.includes('to'));
-  list.innerHTML = txs.length ? '' : '<div class="sub-info">No transactions logged yet.</div>';
+
+  const filter = document.getElementById('finFilterMode') ? document.getElementById('finFilterMode').value : 'all';
+  const txs = state.finance.transactions.filter(t => filter === 'all' || t.mode === filter || t.type.includes('_to_'));
+  list.innerHTML = txs.length === 0 ? '<div class="sub-info">No transactions recorded yet.</div>' : '';
   txs.forEach(t => {
-    const isOut = t.type === 'expense', isIn = t.type === 'income';
-    const sign = isOut ? '-' : isIn ? '+' : '⇄', col = isOut ? 'var(--red)' : isIn ? 'var(--green)' : 'var(--cyan)';
-    const modeTag = t.type === 'cash_to_online' ? 'CASH → ONLINE' : t.type === 'online_to_cash' ? 'ONLINE → CASH' : t.mode.toUpperCase();
-    const proofHtml = t.proof ? `<div style="margin-top:8px;"><img src="${t.proof}" onclick="viewTxProof('${t.id}')" style="width:100%; max-height:120px; object-fit:cover; border-radius:10px; border:1px solid var(--cyan); cursor:pointer;" /></div>` : '';
+    const isExp = t.type === 'expense', isInc = t.type === 'income';
+    const sign = isExp ? '-' : isInc ? '+' : '⇄ ';
+    const clr = isExp ? 'var(--red)' : isInc ? 'var(--green)' : 'var(--gold)';
+    const modeLbl = t.type === 'cash_to_online' ? 'CASH → ONLINE' : t.type === 'online_to_cash' ? 'ONLINE → CASH' : t.mode.toUpperCase();
+    const proofBtn = t.proof ? `<button class="btn btn-cyan" style="padding:4px 8px; font-size:0.74rem;" onclick="viewReceiptProof('${t.id}')">View Proof</button>` : '';
     const card = document.createElement('div');
     card.className = 'q-item';
-    card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span class="cat-pill" style="background:#1e293b; color:var(--cyan);">${modeTag} // ${t.category}</span><strong style="color:${col}; font-size:1rem;">${sign}₹${t.amount.toLocaleString('en-IN')}</strong></div>
-      <div style="font-weight:800; margin-top:6px;">${t.note}</div>
-      <div class="sub-info">${isOut ? 'Paid to' : isIn ? 'From' : 'Transfer'}: <b>${t.person}</b> | Date: <b>${t.date}</b></div>${proofHtml}
-      <div style="display:flex; gap:6px; margin-top:8px;">${t.proof ? `<button class="btn btn-cyan" style="font-size:0.74rem; padding:4px 9px;" onclick="viewTxProof('${t.id}')">View Proof</button>` : ''}<button class="btn" style="font-size:0.74rem; padding:4px 9px;" onclick="deleteFinanceTx('${t.id}')">Undo</button></div>`;
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="cat-pill ${isExp ? 'tag-Skill' : 'tag-Body'}">${modeLbl} • ${t.category}</span>
+        <strong style="color:${clr}; font-size:1rem;">${sign}₹${Number(t.amount).toLocaleString('en-IN')}</strong>
+      </div>
+      <div style="font-weight:800; margin:6px 0 2px;">${t.note}</div>
+      <div class="sub-info">${t.date} | ${t.person}</div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        ${proofBtn}
+        <button class="btn btn-red" style="padding:4px 8px; font-size:0.74rem;" onclick="deleteFinanceTx('${t.id}')">Delete</button>
+      </div>`;
     list.appendChild(card);
   });
 }
@@ -686,6 +698,7 @@ function addRealLifeGear() {
   document.getElementById('irlItemName').value = '';
   saveState();
 }
+
 function renderBosses() {
   const cg = document.getElementById('chestsGrid'), mg = document.getElementById('milestonesGrid');
   if (!cg || !mg) return;
@@ -737,11 +750,15 @@ function addRewardPrompt() {
   const title = prompt('Real-Life Reward Name:'), cost = Number(prompt('Gold Cost:', '150'));
   if (title && cost > 0) { state.shop_rewards.push({ id: 'r_' + Date.now(), title, cost, tier: 'Custom' }); saveState(); }
 }
+
 function renderSettings() {
   document.getElementById('gistIdInput').value = state.gist_id || '';
   document.getElementById('githubTokenInput').value = state.github_token || '';
   document.getElementById('screenCapInput').value = state.screen_time_limit_mins;
   document.getElementById('overloadInput').value = state.overload_rate_pct;
+  document.getElementById('modStudy').checked = state.modules.study !== false;
+  document.getElementById('modWorkout').checked = state.modules.workout !== false;
+  document.getElementById('modNutrition').checked = state.modules.nutrition !== false;
   const mq = document.getElementById('manageQuestsList');
   if (!mq) return;
   mq.innerHTML = state.quests.map(q => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #334155;"><span style="font-size:0.82rem;">[${q.category}] ${q.title} (${q.base_target} ${q.unit})</span><button class="btn btn-red" style="padding:4px 8px; font-size:0.74rem;" onclick="deleteQuest('${q.id}')">Del</button></div>`).join('');
@@ -773,7 +790,6 @@ function resetAllMemory() {
   state.earned_xp = 0; state.gold = 100; state.daily_logs = {}; state.archive_vault = [];
   saveState();
 }
-
 function openTab(tabId, btn) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -797,6 +813,7 @@ function downloadBackup() {
   a.download = `life_game_backup_${todayIso()}.json`;
   a.click();
 }
+
 function openJournalModal() {
   const j = state.journals[viewDate] || {};
   document.getElementById('jWin').value = j.win || '';
@@ -837,19 +854,17 @@ function downloadStoryCard() {
   a.href = document.getElementById('storyCanvas').toDataURL('image/png');
   a.click();
 }
+
 function renderAiChat() {
   const box = document.getElementById('aiChatBox');
   if (!box) return;
   if (!state.ai_history || state.ai_history.length === 0) {
     box.innerHTML = `<div style="background:rgba(56,189,248,0.14); border:1px solid var(--cyan); padding:10px 13px; border-radius:12px; font-size:0.84rem; line-height:1.5;">
-      <b>SYSTEM ARCHITECT ONLINE (ZERO-KEY HYBRID ENGINE):</b><br>
-      I am your lifelong Personal Assistant, Teacher, Dojo Coach &amp; Financial Guide—with <b>no API keys</b> needed.<br>
-      <b>Try commands (works online &amp; offline):</b><br>
-      • <i>"Add quest Python Coding 1 hr"</i> or <i>"Delete hydration quest"</i><br>
-      • <i>"Add reward Biryani Treat 150 G"</i> or <i>"Delete reward anime"</i><br>
-      • <i>"Spent ₹180 on books in online"</i> or <i>"Received ₹500 in cash"</i><br>
-      • <i>"Set wake up 04:15 for Organic Chemistry"</i><br>
-      • Or ask for <b>study plans, physics/math explanations, workout advice, or budget reviews!</b>
+      <b>SYSTEM ARCHITECT ONLINE (ALL-IN-ONE ENGINE):</b><br>
+      Unified Personal Assistant, 2nd PU Electronics &amp; PCM Teacher, Dojo Coach &amp; Financial Guide — with <b>File Reader &amp; File Provider</b>.<br>
+      • <b>Upload &amp; Read:</b> Click <b>📎 File</b> to attach any text, code, CSV, JSON, or image file for instant analysis.<br>
+      • <b>Generate &amp; Download:</b> Type <i>"Create file study_plan.md: ..."</i> or <i>"Export report"</i> to download a file directly.<br>
+      • <b>Commands:</b> <i>"Remember ..."</i>, <i>"Add quest ..."</i>, <i>"Spent ₹150 on ..."</i>, or ask any Electronics/PCM question!
     </div>`;
     return;
   }
@@ -867,67 +882,35 @@ function executeAiActions(actions) {
   const logs = [];
   actions.forEach(act => {
     if (act.type === 'add_quest' && act.title) {
-      state.quests.push({
-        id: 'q_' + Date.now() + Math.floor(Math.random() * 99),
-        title: act.title,
-        category: act.category || 'Mind',
-        type: act.qtype || 'blocks',
-        base_target: Number(act.target || 1),
-        step: Number(act.step || 1),
-        unit: act.unit || 'hrs',
-        xp: Number(act.xp || 25),
-        gold: Number(act.gold || 12),
-        scalable: !!act.scalable,
-        module: act.module || 'core'
-      });
+      state.quests.push({ id: 'q_' + Date.now() + Math.floor(Math.random() * 99), title: act.title, category: act.category || 'Mind', type: act.qtype || 'blocks', base_target: Number(act.target || 1), step: Number(act.step || 1), unit: act.unit || 'hrs', xp: Number(act.xp || 25), gold: Number(act.gold || 12), scalable: !!act.scalable, module: act.module || 'core' });
       logs.push(`+ Added Quest: ${act.title} (${act.target || 1} ${act.unit || 'hrs'})`);
     } else if (act.type === 'delete_quest' && act.keyword) {
-      const kw = act.keyword.toLowerCase();
-      const before = state.quests.length;
+      const kw = act.keyword.toLowerCase(), before = state.quests.length;
       state.quests = state.quests.filter(q => !q.title.toLowerCase().includes(kw) && q.id !== act.keyword);
       if (state.quests.length < before) logs.push(`- Deleted Quest matching "${act.keyword}"`);
     } else if (act.type === 'add_reward' && act.title) {
       state.shop_rewards.push({ id: 'r_' + Date.now(), title: act.title, cost: Number(act.cost || 100), tier: act.tier || 'Custom' });
       logs.push(`+ Added Shop Reward: ${act.title} (${act.cost || 100} G)`);
     } else if (act.type === 'delete_reward' && act.keyword) {
-      const kw = act.keyword.toLowerCase();
-      const before = state.shop_rewards.length;
+      const kw = act.keyword.toLowerCase(), before = state.shop_rewards.length;
       state.shop_rewards = state.shop_rewards.filter(r => !r.title.toLowerCase().includes(kw));
       if (state.shop_rewards.length < before) logs.push(`- Deleted Reward matching "${act.keyword}"`);
     } else if (act.type === 'log_finance' && act.amount) {
-      const amt = Number(act.amount);
-      const txType = act.txType === 'income' ? 'income' : 'expense';
-      const mode = act.mode === 'cash' ? 'cash' : 'online';
+      const amt = Number(act.amount), txType = act.txType === 'income' ? 'income' : 'expense', mode = act.mode === 'cash' ? 'cash' : 'online';
       applyFinanceDelta(txType, mode, amt);
-      state.finance.transactions.unshift({
-        id: 'tx_' + Date.now(),
-        type: txType,
-        mode,
-        amount: amt,
-        date: todayIso(),
-        category: act.category || 'Other',
-        note: act.note || 'PA Logged Entry',
-        person: act.person || 'Merchant',
-        proof: ''
-      });
+      state.finance.transactions.unshift({ id: 'tx_' + Date.now(), type: txType, mode, amount: amt, date: todayIso(), category: act.category || 'Other', note: act.note || 'PA Logged Entry', person: act.person || 'Merchant', proof: '' });
       logs.push(`₹ Logged ${txType}: ₹${amt} (${act.note || mode})`);
     } else if (act.type === 'set_wake' && act.wake) {
       state.tomorrow_plan.wake_time = act.wake;
       if (act.subject) state.tomorrow_plan.subject = act.subject;
       logs.push(`⏰ Updated Wake-Up Lock: ${act.wake} (${state.tomorrow_plan.subject})`);
-    } else if (act.type === 'set_boss' && act.title && act.date) {
-      state.primary_boss_title = act.title;
-      state.exam_dates.boards = act.date;
-      logs.push(`★ Updated Primary Boss Raid: ${act.title} (${act.date})`);
     }
   });
   return logs;
 }
 function runBuiltInOfflineEngine(text) {
-  const lower = text.toLowerCase().trim();
-  const actions = [];
+  const lower = text.toLowerCase().trim(), actions = [];
   let reply = '';
-
   const addQ = text.match(/add\s+quest\s+(.+)/i);
   const delQ = text.match(/(?:delete|remove)\s+quest\s+(.+)/i);
   const addR = text.match(/add\s+reward\s+(.+)/i);
@@ -939,8 +922,7 @@ function runBuiltInOfflineEngine(text) {
   if (addQ) {
     let raw = addQ[1].trim();
     const numM = raw.match(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|ml|pages?|reps?)/i);
-    const target = numM ? Number(numM[1]) : 1;
-    const unit = numM ? numM[2].toLowerCase() : 'done';
+    const target = numM ? Number(numM[1]) : 1, unit = numM ? numM[2].toLowerCase() : 'done';
     const qtype = numM ? (unit.startsWith('hr') || unit.startsWith('hour') ? 'blocks' : 'counter') : 'check';
     const title = raw.replace(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|ml|pages?|reps?)/i, '').trim() || raw;
     actions.push({ type: 'add_quest', title, category: 'Mind', qtype, target, step: qtype === 'blocks' ? 0.5 : 1, unit, xp: 25, gold: 12 });
@@ -949,9 +931,7 @@ function runBuiltInOfflineEngine(text) {
     actions.push({ type: 'delete_quest', keyword: delQ[1].replace(/quest/i, '').trim() });
     reply = `Executed locally: Removed matching quest.`;
   } else if (addR) {
-    const raw = addR[1].trim();
-    const costM = raw.match(/(\d+)\s*g/i);
-    const cost = costM ? Number(costM[1]) : 150;
+    const raw = addR[1].trim(), costM = raw.match(/(\d+)\s*g/i), cost = costM ? Number(costM[1]) : 150;
     const title = raw.replace(/(\d+)\s*g/i, '').trim() || raw;
     actions.push({ type: 'add_reward', title, cost, tier: 'Custom' });
     reply = `Executed locally: Added reward "${title}" for ${cost} G.`;
@@ -959,14 +939,12 @@ function runBuiltInOfflineEngine(text) {
     actions.push({ type: 'delete_reward', keyword: delR[1].replace(/reward/i, '').trim() });
     reply = `Executed locally: Removed matching reward.`;
   } else if (spentM) {
-    const amt = Number(spentM[1]);
-    const mode = lower.includes('cash') ? 'cash' : 'online';
+    const amt = Number(spentM[1]), mode = lower.includes('cash') ? 'cash' : 'online';
     const note = (spentM[2] || 'Expense').replace(/\bin\s+(cash|online|upi)/i, '').trim();
     actions.push({ type: 'log_finance', txType: 'expense', mode, amount: amt, note });
     reply = `Executed locally: Logged ₹${amt} expense (${note}) via ${mode.toUpperCase()}.`;
   } else if (recM) {
-    const amt = Number(recM[1]);
-    const mode = lower.includes('cash') ? 'cash' : 'online';
+    const amt = Number(recM[1]), mode = lower.includes('cash') ? 'cash' : 'online';
     const note = (recM[2] || 'Income').replace(/\bin\s+(cash|online|upi)/i, '').trim();
     actions.push({ type: 'log_finance', txType: 'income', mode, amount: amt, note });
     reply = `Executed locally: Logged ₹${amt} income (${note}) in ${mode.toUpperCase()}.`;
@@ -976,52 +954,106 @@ function runBuiltInOfflineEngine(text) {
   } else {
     const st = getDayStats(viewDate);
     const net = Number(state.finance.cash_balance || 0) + Number(state.finance.online_balance || 0);
-    reply = `Offline System Report (${viewDate}):\n• Today's Completion: ${st.pct}% (+${st.earnedXp} XP)\n• Lifetime XP: ${state.earned_xp} | Gold: ${state.gold} G\n• Treasury Balance: ₹${net.toLocaleString('en-IN')} (Cash ₹${state.finance.cash_balance} + Online ₹${state.finance.online_balance})\n• Focus Tip: Complete your remaining quests before screen cap (${state.screen_time_limit_mins} mins) and lock the day!`;
+    reply = `System Status (${viewDate}):\n• Today's Completion: ${st.pct}% (+${st.earnedXp} XP)\n• Lifetime XP: ${state.earned_xp} | Gold: ${state.gold} G\n• Treasury: ₹${net.toLocaleString('en-IN')} (Cash ₹${state.finance.cash_balance} + Online ₹${state.finance.online_balance})\n• Active Rules: ${(state.user_notes || []).join(' | ')}`;
   }
   return { reply, actions };
 }
+
+function handleAiFileSelect(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const preview = document.getElementById('aiFilePreview');
+  const isImg = file.type.startsWith('image/');
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingAiFile = {
+      name: file.name,
+      type: file.type || 'text/plain',
+      isImage: isImg,
+      content: isImg ? ev.target.result : String(ev.target.result || '').slice(0, 15000)
+    };
+    preview.style.display = 'flex';
+    preview.style.justifyContent = 'space-between';
+    preview.innerHTML = `<span>📎 Attached: <b>${file.name}</b> (${Math.max(1, Math.round(file.size / 1024))} KB)</span><span style="cursor:pointer; color:var(--red);" onclick="clearPendingAiFile()">✖ Remove</span>`;
+  };
+  if (isImg) reader.readAsDataURL(file);
+  else reader.readAsText(file);
+}
+
+function clearPendingAiFile() {
+  pendingAiFile = null;
+  const inp = document.getElementById('aiFileInput'), preview = document.getElementById('aiFilePreview');
+  if (inp) inp.value = '';
+  if (preview) { preview.style.display = 'none'; preview.innerHTML = ''; }
+}
+
+function downloadAiProvidedFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename || `System_Export_${todayIso()}.txt`;
+  a.click();
+}
+
 async function sendAiMessage() {
-  const inp = document.getElementById('aiPromptInput');
-  const btn = document.getElementById('aiSendBtn');
+  const inp = document.getElementById('aiPromptInput'), btn = document.getElementById('aiSendBtn');
   const text = inp.value.trim();
-  if (!text) return;
+  if (!text && !pendingAiFile) return;
+
   if (!state.ai_history) state.ai_history = [];
-  state.ai_history.push({ role: 'user', text });
+  if (!Array.isArray(state.user_notes)) state.user_notes = [];
+
+  const attached = pendingAiFile;
+  const userDisplay = attached ? `[Attached File: ${attached.name}]\n${text || 'Read and summarize this file.'}` : text;
+  state.ai_history.push({ role: 'user', text: userDisplay });
   inp.value = '';
+  clearPendingAiFile();
   btn.disabled = true;
   btn.textContent = 'Processing...';
   renderAiChat();
 
-  const roleMode = document.getElementById('aiRoleSelect').value || 'master';
-  const roleDesc = {
-    master: 'System Architect & Personal Assistant managing daily discipline, quests, rewards, and lifelong growth.',
-    teacher: 'Expert PCM & Computer Science Teacher (2nd PU / JEE / Engineering) explaining concepts clearly and building study plans.',
-    coach: 'Shito-Ryu Karate Sensei & Strength/Physique Coach guiding kata conditioning, calisthenics, and 15-day body metrics.',
-    finance: 'Personal Financial Advisor guiding ₹ INR budgeting, saving habits, and smart spending.'
-  }[roleMode];
+  const createFileMatch = text.match(/^(?:create|make|generate|provide|export)\s+(?:file|report)(?:\s+([^\s:]+))?\s*:?\s*([\s\S]*)/i);
+  if (createFileMatch) {
+    const fname = (createFileMatch[1] || `LifeGame_Report_${todayIso()}.txt`).trim();
+    const customBody = (createFileMatch[2] || '').trim();
+    const defaultReport = `LIFE GAME SYSTEM REPORT (${todayIso()})\nRank: ${getRankInfo(state.earned_xp).name} | XP: ${state.earned_xp} | Gold: ${state.gold}\nProfile Rules: ${state.user_notes.join('; ')}\nTreasury: Cash Rs.${state.finance.cash_balance} | Online Rs.${state.finance.online_balance}\nQuests:\n${state.quests.map(q => `- ${q.title} (${q.base_target} ${q.unit})`).join('\n')}`;
+    downloadAiProvidedFile(fname, customBody || defaultReport);
+    state.ai_history.push({ role: 'model', text: `Generated & downloaded file: ${fname}` });
+    btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
+  }
+
+  if (attached) {
+    if (attached.isImage) {
+      state.ai_history.push({ role: 'model', text: `🖼️ Image Attached: ${attached.name}\nLoaded into System Viewer. Note: For payment receipts with ₹ tracking, you can also attach them in the Treasury ₹ tab to store in your Proof Vault.` });
+      btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
+    }
+    if (!text || /^(read|show|preview|open|extract|content)/i.test(text)) {
+      const lines = attached.content.split('\n').length, chars = attached.content.length;
+      state.ai_history.push({
+        role: 'model',
+        text: `📄 File Read: ${attached.name} (${lines} lines, ${chars} chars)\n\n${attached.content.slice(0, 2000)}${chars > 2000 ? '\n...(truncated preview)' : ''}`
+      });
+      btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
+    }
+  }
+
+  if (/^(?:remember|note|my rule|i am|iam)\b/i.test(text)) {
+    state.user_notes.push(text);
+    state.ai_history.push({ role: 'model', text: `Saved permanently to System Memory:\n• "${text}"` });
+    btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
+  }
 
   const offlineRes = runBuiltInOfflineEngine(text);
   if (offlineRes.actions.length > 0) {
     const applied = executeAiActions(offlineRes.actions);
     state.ai_history.push({ role: 'model', text: `${offlineRes.reply}\n\n[System Executed:\n${applied.join('\n')}]` });
-    btn.disabled = false;
-    btn.textContent = 'Send';
-    saveState();
-    return;
+    btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
   }
 
-  if (!Array.isArray(state.user_notes)) state.user_notes = [];
-  if (/^(?:remember|note|my rule|i am|iam)\b/i.test(text) && !offlineRes.actions.length) {
-    state.user_notes.push(text);
-    state.ai_history.push({ role: 'model', text: `Saved to permanent System Memory:\n• "${text}"\n\nI will follow this rule in all future plans, nutrition advice, and coaching.` });
-    btn.disabled = false;
-    btn.textContent = 'Send';
-    saveState();
-    return;
-  }
-
-  const sysContext = `XP:${state.earned_xp}, Gold:${state.gold}, Done:${getDayStats(todayIso()).pct}%, Rules:${(state.user_notes || []).join('; ') || 'None'}`;
-  const shortPrompt = `You are ${roleDesc} State: ${sysContext}. Reply concisely to: ${text}`;
+  const allInOneRole = 'You are the unified All-in-One System Architect: Personal Assistant, 2nd PU Electronics & PCM Teacher, Shito-Ryu Karate/Fitness Coach, and INR Treasury Advisor.';
+  const fileSnippet = attached && !attached.isImage ? `\nFile (${attached.name}):\n${attached.content.slice(0, 3000)}` : '';
+  const sysContext = `XP:${state.earned_xp}, Gold:${state.gold}, Done:${getDayStats(todayIso()).pct}%, Rules:${state.user_notes.join('; ')}`;
+  const shortPrompt = `${allInOneRole} State: ${sysContext}.${fileSnippet}\nUser: ${text}`;
 
   try {
     const getUrl = ['https:/', 'text.' + 'pollinations.ai', encodeURIComponent(shortPrompt)].join('/');
@@ -1032,7 +1064,7 @@ async function sendAiMessage() {
   } catch (e) {
     let smartOffline = offlineRes.reply;
     if (/^(hi|hello|hey|yo|sup)\b/i.test(text.trim())) {
-      smartOffline = `System Master Online! Ready for commands or coaching.\n• Saved Rules: ${(state.user_notes || []).join(', ') || 'None yet (type "Remember ..." to save one)'}\n• Try: "Add quest Physics 2 hrs", "Spent ₹120 on lunch", or ask about study/karate/diet.`;
+      smartOffline = `All-in-One System Master Online!\n• Profile Rules: ${state.user_notes.join(' | ')}\n• Use 📎 File to read/analyze any file, or type "Create file notes.txt: ..." to generate & download a file.`;
     }
     state.ai_history.push({ role: 'model', text: smartOffline });
   }
@@ -1043,4 +1075,6 @@ async function sendAiMessage() {
 }
 
 init();
+
+
 
