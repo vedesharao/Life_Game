@@ -98,7 +98,8 @@ function ensureStateDefaults() {
 
 async function syncWithGist(pushMode) {
   if (!state.gist_id || !state.github_token) return false;
-  const url = ['https:/', 'api.' + 'github.com', 'gists', state.gist_id].join('/');
+  const ghHost = 'api.' + 'github.com';
+  const url = `https://${ghHost}/gists/${state.gist_id}`;
   const headers = {
     'Authorization': 'token ' + state.github_token,
     'Accept': 'application/vnd.github.v3+json',
@@ -433,12 +434,16 @@ function useOccasionPass() {
 
 function toggleModule(mod, checked) { state.modules[mod] = checked; saveState(); }
 function savePhysiqueLog() {
-  const cp = document.getElementById('cpSelect').value;
-  const w = parseFloat(document.getElementById('pWeight').value), sh = parseFloat(document.getElementById('pShoulders').value);
-  const ch = parseFloat(document.getElementById('pChest').value), tr = parseFloat(document.getElementById('pTorso').value), wa = parseFloat(document.getElementById('pWaist').value);
-  if ([w, sh, ch, tr, wa].some(isNaN)) return alert('Fill in all 5 measurements.');
-  state.physique_logs = state.physique_logs.filter(x => x.label !== cp);
-  state.physique_logs.push({ label: cp, date: todayIso(), weight: w, shoulders: sh, chest: ch, torso: tr, waist: wa });
+  const label = document.getElementById('cpSelect').value;
+  const weight = parseFloat(document.getElementById('pWeight').value);
+  const shoulders = parseFloat(document.getElementById('pShoulders').value);
+  const chest = parseFloat(document.getElementById('pChest').value);
+  const torso = parseFloat(document.getElementById('pTorso').value);
+  const waist = parseFloat(document.getElementById('pWaist').value);
+  if (isNaN(weight) || isNaN(shoulders) || isNaN(chest) || isNaN(torso) || isNaN(waist)) return alert('Fill all 5 numbers.');
+  state.physique_logs.push({ label, date: todayIso(), weight, shoulders, chest, torso, waist });
+  state.earned_xp += 150;
+  state.gold += 75;
   saveState();
 }
 
@@ -446,95 +451,122 @@ function renderPhysique() {
   const list = document.getElementById('physiqueList');
   if (!list) return;
   list.innerHTML = '';
-  const base = state.physique_logs[0] || { weight: 54.0, shoulders: 13.5, chest: 31.0, torso: 19.5, waist: 28.0 };
-  state.physique_logs.forEach(p => {
-    const dw = (p.weight - base.weight).toFixed(1), dsh = (p.shoulders - base.shoulders).toFixed(1);
-    const dch = (p.chest - base.chest).toFixed(1), dwa = (p.waist - base.waist).toFixed(1);
+  const base = state.physique_logs[0];
+  state.physique_logs.slice().reverse().forEach(p => {
+    const dW = base ? (p.weight - base.weight).toFixed(1) : '0.0';
+    const dC = base ? (p.chest - base.chest).toFixed(1) : '0.0';
+    const dWaist = base ? (p.waist - base.waist).toFixed(1) : '0.0';
     const card = document.createElement('div');
     card.className = 'q-item';
-    card.innerHTML = `<div style="display:flex; justify-content:space-between;"><strong style="color:var(--gold);">${p.label}</strong><span class="sub-info">${p.date}</span></div>
-      <div style="font-size:0.83rem; margin-top:8px; line-height:1.55;">
-        Weight: <b>${p.weight} kg</b> (${dw >= 0 ? '+' : ''}${dw}) | Height: <b>162 cm</b><br>
-        Shoulders: <b>${p.shoulders}"</b> (${dsh >= 0 ? '+' : ''}${dsh}) | Chest: <b>${p.chest}"</b> (${dch >= 0 ? '+' : ''}${dch})<br>
-        Torso: <b>${p.torso}"</b> | Waist: <b>${p.waist}"</b> (${dwa >= 0 ? '+' : ''}${dwa})
+    card.innerHTML = `<div style="display:flex; justify-content:space-between;"><strong style="color:var(--green);">${p.label}</strong><span class="sub-info">${p.date}</span></div>
+      <div style="margin-top:6px; font-size:0.84rem; line-height:1.5;">
+        Weight: <b>${p.weight} kg</b> (${dW >= 0 ? '+' + dW : dW}) | Shoulders: <b>${p.shoulders}"</b><br>
+        Chest: <b>${p.chest}"</b> (${dC >= 0 ? '+' + dC : dC}) | Torso: <b>${p.torso}"</b> | Waist: <b>${p.waist}"</b> (${dWaist >= 0 ? '+' + dWaist : dWaist})
       </div>`;
     list.appendChild(card);
   });
 }
 
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  if (!grid) return;
+  const y = calMonthCursor.getFullYear(), m = calMonthCursor.getMonth();
+  document.getElementById('calMonthTitle').textContent = calMonthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  grid.innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-head">${d}</div>`).join('');
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) grid.innerHTML += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isFuture = iso > todayIso();
+    const st = getDayStats(iso);
+    const ms = state.milestones.filter(x => x.date === iso);
+    let cls = 'cal-cell';
+    if (iso === viewDate) cls += ' selected';
+    if (isFuture) cls += ' future';
+    else if (st.pct >= 100) cls += ' over';
+    else if (st.pct >= 75) cls += ' win';
+    else if (state.daily_logs[iso]) cls += ' miss';
+    grid.innerHTML += `<div class="${cls}" onclick="${isFuture ? '' : `selectCalDate('${iso}')`}">
+      <div style="display:flex; justify-content:space-between; font-weight:800; font-size:0.82rem;"><span>${d}</span>${ms.length ? '<span>⚔️</span>' : ''}</div>
+      <div class="sub-info" style="font-size:0.72rem;">${isFuture ? (ms[0] ? ms[0].title.slice(0, 10) : '') : st.pct + '%'}</div>
+    </div>`;
+  }
+  const dlList = document.getElementById('calDeadlinesList');
+  if (dlList) {
+    dlList.innerHTML = state.milestones.map(x => `<div class="q-item"><strong style="color:var(--gold);">${x.title}</strong><div class="sub-info">${x.date} (${x.kind.toUpperCase()})</div></div>`).join('');
+  }
+}
+
+function selectCalDate(iso) { viewDate = iso; renderAll(); }
 function shiftCalMonth(delta) { calMonthCursor = new Date(calMonthCursor.getFullYear(), calMonthCursor.getMonth() + delta, 1); renderCalendar(); }
 function resetCalMonth() { calMonthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); renderCalendar(); }
-
 function addCalendarDeadline() {
-  const title = document.getElementById('calEventTitle').value.trim(), dt = document.getElementById('calEventDate').value, kind = document.getElementById('calEventType').value;
-  if (!title || !dt) return alert('Enter both title and date.');
-  state.milestones.push({ id: 'm_' + Date.now(), title, date: dt, kind, reward: kind === 'boss' ? '+1000 XP + 500 G' : '+300 XP + 150 G', done: false });
+  const title = document.getElementById('calEventTitle').value.trim();
+  const date = document.getElementById('calEventDate').value;
+  const kind = document.getElementById('calEventType').value;
+  if (!title || !date) return;
+  state.milestones.push({ id: 'm_' + Date.now(), title, date, kind, reward: '+500 XP + 250 G', done: false });
   document.getElementById('calEventTitle').value = '';
   saveState();
 }
 
-function renderCalendar() {
-  const grid = document.getElementById('calendarGrid'), dList = document.getElementById('calDeadlinesList');
-  if (!grid || !dList) return;
-  const y = calMonthCursor.getFullYear(), m = calMonthCursor.getMonth();
-  document.getElementById('calMonthTitle').textContent = calMonthCursor.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-  grid.innerHTML = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-head">${d}</div>`).join('');
-  const firstDay = new Date(y, m, 1).getDay(), totalDays = new Date(y, m + 1, 0).getDate(), today = todayIso();
-  for (let i = 0; i < firstDay; i++) grid.innerHTML += '<div></div>';
-  for (let d = 1; d <= totalDays; d++) {
-    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const log = state.daily_logs[iso], st = getDayStats(iso), ev = state.milestones.find(x => x.date === iso);
-    let cls = 'cal-cell' + (iso === viewDate ? ' selected' : '');
-    if (iso > today) cls += ' future';
-    else if (log && log.finalized) cls += (log.finalized_pct >= 100 ? ' over' : log.finalized_pct >= 75 ? ' win' : ' miss');
-    const badge = ev ? `<div style="font-size:0.65rem; color:var(--gold); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">★ ${ev.title}</div>` : '';
-    const pctTxt = log && log.finalized ? `${log.finalized_pct}%` : (iso <= today && st.pct > 0 ? `${st.pct}%` : '');
-    grid.innerHTML += `<div class="${cls}" onclick="selectCalDay('${iso}')"><div style="font-weight:900; font-size:0.82rem;">${d}</div>${badge}<div style="font-size:0.72rem; color:var(--cyan); font-weight:800;">${pctTxt}</div></div>`;
-  }
-  dList.innerHTML = state.milestones.map(ms => `<div class="q-item"><div style="display:flex; justify-content:space-between;"><strong style="color:var(--gold);">${ms.title}</strong><span class="sub-info">${ms.date}</span></div><div style="font-size:0.8rem; color:var(--cyan); margin-top:4px;">Reward: ${ms.reward}</div></div>`).join('');
-}
-
-function selectCalDay(iso) { if (iso <= todayIso()) { viewDate = iso; openTab('quests', document.querySelector('.tab-btn')); renderAll(); } }
-
 function renderStatusCharts() {
-  const radar = document.getElementById('radarSvg'), bars = document.getElementById('attributeBars'), cons = document.getElementById('consistencySvg');
-  if (!radar || !bars || !cons) return;
-  const cats = ['Mind', 'Body', 'Discipline', 'Skill', 'Focus', 'Endurance'];
-  const scores = { Mind: 35, Body: 40, Discipline: 45, Skill: 35, Focus: 38, Endurance: 42 };
-  Object.keys(state.daily_logs).forEach(dt => {
-    const lg = state.daily_logs[dt];
+  const svg = document.getElementById('radarSvg');
+  if (!svg) return;
+  const cats = { Mind: 0, Body: 0, Discipline: 0, Skill: 0 };
+  Object.values(state.daily_logs).forEach(log => {
     state.quests.forEach(q => {
-      const v = Number(lg.progress[q.id] || 0);
-      if (v > 0 && scores[q.category] !== undefined) scores[q.category] = Math.min(100, scores[q.category] + 2);
-      if (q.id === 'q_study' && v >= 240) scores.Focus = Math.min(100, scores.Focus + 2);
+      if (cats[q.category] !== undefined && Number(log.progress[q.id] || 0) >= getScaledTarget(q)) cats[q.category] += 1;
     });
   });
+  const vals = [
+    Math.min(100, 20 + cats.Mind * 8),
+    Math.min(100, 20 + cats.Body * 8),
+    Math.min(100, 20 + cats.Discipline * 8),
+    Math.min(100, 20 + cats.Skill * 8),
+    Math.min(100, 25 + state.archive_vault.length * 5),
+    Math.min(100, 20 + Math.floor(state.earned_xp / 100))
+  ];
+  const labels = ['INT (Study)', 'STR (Body)', 'WIL (Disc)', 'AGI (Karate)', 'END (Streak)', 'MON (Rank)'];
   const cx = 180, cy = 160, rMax = 105;
-  let poly = '', gridRings = '';
-  [0.25, 0.5, 0.75, 1.0].forEach(f => {
-    const pts = cats.map((_, i) => {
-      const ang = (Math.PI / 3) * i - Math.PI / 2;
-      return `${(cx + rMax * f * Math.cos(ang)).toFixed(1)},${(cy + rMax * f * Math.sin(ang)).toFixed(1)}`;
+  let web = '';
+  [0.33, 0.66, 1].forEach(f => {
+    const pts = vals.map((_, i) => {
+      const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+      return `${cx + Math.cos(ang) * rMax * f},${cy + Math.sin(ang) * rMax * f}`;
     }).join(' ');
-    gridRings += `<polygon points="${pts}" fill="none" stroke="#334155" stroke-width="1.2"/>`;
+    web += `<polygon points="${pts}" fill="none" stroke="rgba(148,163,184,0.25)" />`;
   });
-  cats.forEach((c, i) => {
-    const ang = (Math.PI / 3) * i - Math.PI / 2, val = scores[c] / 100;
-    const x = cx + rMax * val * Math.cos(ang), y = cy + rMax * val * Math.sin(ang);
-    const lx = cx + (rMax + 24) * Math.cos(ang), ly = cy + (rMax + 20) * Math.sin(ang);
-    poly += `${x.toFixed(1)},${y.toFixed(1)} `;
-    gridRings += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">${c}</text>`;
-  });
-  radar.innerHTML = `${gridRings}<polygon points="${poly.trim()}" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="2.5"/>`;
-  bars.innerHTML = cats.map(c => `<div style="margin-bottom:5px;"><b>${c}:</b> ${scores[c]}/100</div>`).join('');
-  const recent = state.archive_vault.slice(0, 15).reverse();
-  let bHtml = '';
-  recent.forEach((item, idx) => {
-    const h = Math.max(8, Math.round((item.pct / 100) * 190)), x = 35 + idx * 36, y = 220 - h;
-    bHtml += `<rect x="${x}" y="${y}" width="24" height="${h}" rx="5" fill="${item.pct >= 75 ? '#34d399' : '#fb7185'}"/><text x="${x + 12}" y="238" fill="#94a3b8" font-size="9" text-anchor="middle">${item.date.slice(8)}</text>`;
-  });
-  cons.innerHTML = bHtml || '<text x="300" y="130" fill="#94a3b8" text-anchor="middle" font-size="14">Lock your first day to plot consistency bars!</text>';
+  const poly = vals.map((v, i) => {
+    const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    const r = (v / 100) * rMax;
+    return `${cx + Math.cos(ang) * r},${cy + Math.sin(ang) * r}`;
+  }).join(' ');
+  const lblSvg = labels.map((l, i) => {
+    const ang = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+    return `<text x="${cx + Math.cos(ang) * (rMax + 24)}" y="${cy + Math.sin(ang) * (rMax + 18)}" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">${l}</text>`;
+  }).join('');
+  svg.innerHTML = web + `<polygon points="${poly}" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.5" />` + lblSvg;
+  document.getElementById('attributeBars').innerHTML = labels.map((l, i) => `<div style="margin:4px 0;">${l}: <b style="color:var(--gold);">${vals[i]} / 100</b></div>`).join('');
+
+  const cSvg = document.getElementById('consistencySvg');
+  if (!cSvg) return;
+  const recent = [];
+  for (let i = 14; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = d.toLocaleDateString('en-CA');
+    recent.push({ d: iso.slice(5), pct: getDayStats(iso).pct });
+  }
+  cSvg.innerHTML = recent.map((item, idx) => {
+    const h = Math.round((item.pct / 100) * 180);
+    const x = 18 + idx * 38;
+    const clr = item.pct >= 100 ? '#fbbf24' : item.pct >= 75 ? '#34d399' : '#38bdf8';
+    return `<rect x="${x}" y="${210 - h}" width="24" height="${Math.max(4, h)}" rx="4" fill="${clr}" />
+      <text x="${x + 12}" y="232" fill="#94a3b8" font-size="10" text-anchor="middle">${item.d}</text>`;
+  }).join('');
 }
+
 function setStartingBalances() {
   const c = prompt('Enter Current Cash in Hand (₹):', state.finance.cash_balance || 0);
   if (c !== null && !isNaN(parseFloat(c))) state.finance.cash_balance = parseFloat(c);
@@ -559,182 +591,6 @@ function applyFinanceDelta(type, mode, amt, reverse = false) {
     state.finance.cash_balance = Math.round((state.finance.cash_balance + s * amt) * 100) / 100;
   }
 }
-
-function compressReceiptImage(file) {
-  return new Promise(resolve => {
-    if (!file) return resolve('');
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 540;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scale);
-        c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.65));
-      };
-      img.onerror = () => resolve('');
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-async function addFinanceTx() {
-  const type = document.getElementById('finType').value;
-  const mode = document.getElementById('finMode').value;
-  const amount = parseFloat(document.getElementById('finAmount').value);
-  const date = document.getElementById('finDate').value || todayIso();
-  const category = document.getElementById('finCat').value;
-  const person = document.getElementById('finPerson').value.trim() || 'Self / Merchant';
-  const note = document.getElementById('finNote').value.trim() || 'Recorded Entry';
-  const fileEl = document.getElementById('finReceiptInput');
-  if (isNaN(amount) || amount <= 0) return alert('Enter a valid amount in ₹.');
-  const proof = await compressReceiptImage(fileEl && fileEl.files ? fileEl.files[0] : null);
-  applyFinanceDelta(type, mode, amount, false);
-  state.finance.transactions.unshift({ id: 'tx_' + Date.now(), type, mode, amount, date, category, person, note, proof });
-  document.getElementById('finAmount').value = '';
-  document.getElementById('finPerson').value = '';
-  document.getElementById('finNote').value = '';
-  if (fileEl) fileEl.value = '';
-  saveState();
-}
-
-function deleteFinanceTx(id) {
-  const idx = state.finance.transactions.findIndex(t => t.id === id);
-  if (idx === -1) return;
-  const tx = state.finance.transactions[idx];
-  applyFinanceDelta(tx.type, tx.mode, tx.amount, true);
-  state.finance.transactions.splice(idx, 1);
-  saveState();
-}
-
-function viewReceiptProof(id) {
-  const tx = state.finance.transactions.find(t => t.id === id);
-  if (!tx || !tx.proof) return;
-  document.getElementById('proofModalTitle').textContent = `Proof: ${tx.note} (₹${tx.amount} on ${tx.date})`;
-  document.getElementById('proofModalImg').src = tx.proof;
-  const dl = document.getElementById('proofDownloadLink');
-  dl.href = tx.proof;
-  dl.download = `Proof_${tx.date}_Rs${tx.amount}.jpg`;
-  document.getElementById('proofModal').style.display = 'flex';
-}
-
-function renderTreasury() {
-  const list = document.getElementById('finLedgerList');
-  if (!list) return;
-  const cash = Number(state.finance.cash_balance || 0);
-  const online = Number(state.finance.online_balance || 0);
-  const net = cash + online;
-  document.getElementById('finTotalBal').textContent = `₹${net.toLocaleString('en-IN')}`;
-  document.getElementById('finCashBal').textContent = `₹${cash.toLocaleString('en-IN')}`;
-  document.getElementById('finOnlineBal').textContent = `₹${online.toLocaleString('en-IN')}`;
-  document.getElementById('finCondition').textContent = net >= 2000 ? 'Status: Strong Reserve' : net >= 500 ? 'Status: Stable' : 'Status: Low Balance Alert';
-
-  const curYm = todayIso().slice(0, 7);
-  let mSpent = 0, mIn = 0;
-  state.finance.transactions.forEach(t => {
-    if ((t.date || '').startsWith(curYm)) {
-      if (t.type === 'expense') mSpent += Number(t.amount || 0);
-      if (t.type === 'income') mIn += Number(t.amount || 0);
-    }
-  });
-  document.getElementById('finMonthSpent').textContent = `₹${mSpent.toLocaleString('en-IN')}`;
-  document.getElementById('finMonthIn').textContent = `Received: ₹${mIn.toLocaleString('en-IN')}`;
-
-  const filter = document.getElementById('finFilterMode') ? document.getElementById('finFilterMode').value : 'all';
-  const txs = state.finance.transactions.filter(t => filter === 'all' || t.mode === filter || t.type.includes('_to_'));
-  list.innerHTML = txs.length === 0 ? '<div class="sub-info">No transactions recorded yet.</div>' : '';
-  txs.forEach(t => {
-    const isExp = t.type === 'expense', isInc = t.type === 'income';
-    const sign = isExp ? '-' : isInc ? '+' : '⇄ ';
-    const clr = isExp ? 'var(--red)' : isInc ? 'var(--green)' : 'var(--gold)';
-    const modeLbl = t.type === 'cash_to_online' ? 'CASH → ONLINE' : t.type === 'online_to_cash' ? 'ONLINE → CASH' : t.mode.toUpperCase();
-    const proofBtn = t.proof ? `<button class="btn btn-cyan" style="padding:4px 8px; font-size:0.74rem;" onclick="viewReceiptProof('${t.id}')">View Proof</button>` : '';
-    const card = document.createElement('div');
-    card.className = 'q-item';
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span class="cat-pill ${isExp ? 'tag-Skill' : 'tag-Body'}">${modeLbl} • ${t.category}</span>
-        <strong style="color:${clr}; font-size:1rem;">${sign}₹${Number(t.amount).toLocaleString('en-IN')}</strong>
-      </div>
-      <div style="font-weight:800; margin:6px 0 2px;">${t.note}</div>
-      <div class="sub-info">${t.date} | ${t.person}</div>
-      <div style="display:flex; gap:6px; margin-top:8px;">
-        ${proofBtn}
-        <button class="btn btn-red" style="padding:4px 8px; font-size:0.74rem;" onclick="deleteFinanceTx('${t.id}')">Delete</button>
-      </div>`;
-    list.appendChild(card);
-  });
-}
-function renderArmory() {
-  const g = document.getElementById('armoryGrid');
-  if (!g) return;
-  g.innerHTML = '';
-  state.armory.forEach(item => {
-    const isEq = state.equipped.outfitId === item.id || state.equipped.weaponId === item.id || state.equipped.accId === item.id;
-    const card = document.createElement('div');
-    card.className = 'q-item';
-    card.innerHTML = `<div style="display:flex; justify-content:space-between;"><span class="cat-pill tag-Skill">${item.slot}</span><strong style="color:var(--gold);">${item.owned ? 'OWNED' : item.cost + ' G'}</strong></div>
-      <div style="font-weight:800; margin:7px 0;">${item.name}</div>
-      <button class="btn ${isEq ? 'btn-green' : item.owned ? 'btn-cyan' : 'btn-gold'}" style="width:100%;" onclick="buyOrEquip('${item.id}')">${isEq ? 'Equipped' : item.owned ? 'Equip' : 'Unlock (' + item.cost + ' G)'}</button>`;
-    g.appendChild(card);
-  });
-}
-
-function buyOrEquip(id) {
-  const it = state.armory.find(a => a.id === id);
-  if (!it) return;
-  if (!it.owned) { if (state.gold < it.cost) return alert('Not enough Gold!'); state.gold -= it.cost; it.owned = true; }
-  if (it.slot === 'outfit') state.equipped.outfitId = it.id;
-  if (it.slot === 'weapon') state.equipped.weaponId = it.id;
-  if (it.slot === 'accessory') state.equipped.accId = it.id;
-  saveState();
-}
-
-function addRealLifeGear() {
-  const name = document.getElementById('irlItemName').value.trim(), slot = document.getElementById('irlItemSlot').value, color = document.getElementById('irlItemColor').value;
-  if (!name) return;
-  state.armory.push({ id: 'irl_' + Date.now(), name, slot, color, cost: 0, owned: true });
-  document.getElementById('irlItemName').value = '';
-  saveState();
-}
-
-function renderBosses() {
-  const cg = document.getElementById('chestsGrid'), mg = document.getElementById('milestonesGrid');
-  if (!cg || !mg) return;
-  const wins = state.archive_vault.filter(v => v.pct >= 75).length;
-  cg.innerHTML = `<div class="q-item"><strong style="color:var(--cyan);">Daily Clear Chest</strong><div class="sub-info">Win Days Logged: ${wins}</div><button class="btn btn-cyan" style="margin-top:8px; width:100%;" onclick="claimChest('daily', 50, 25)">Claim Daily Bonus (+50 XP / +25 G)</button></div>
-    <div class="q-item"><strong style="color:var(--gold);">15-Day Milestone Chest</strong><div class="sub-info">Requires 15 Win Days (${wins}/15)</div><button class="btn btn-gold" style="margin-top:8px; width:100%;" ${wins < 15 ? 'disabled' : ''} onclick="claimChest('15day', 500, 250)">Claim 15-Day Chest (+500 XP / +250 G)</button></div>
-    <div class="q-item"><strong style="color:var(--pink);">Monthly Monarch Chest</strong><div class="sub-info">Requires 30 Win Days (${wins}/30)</div><button class="btn btn-green" style="margin-top:8px; width:100%;" ${wins < 30 ? 'disabled' : ''} onclick="claimChest('monthly', 1500, 750)">Claim Monthly Chest (+1500 XP / +750 G)</button></div>`;
-  mg.innerHTML = state.milestones.map(m => `<div class="q-item"><div style="display:flex; justify-content:space-between;"><strong style="color:var(--gold);">${m.title}</strong><span class="sub-info">${m.date}</span></div><div style="font-size:0.8rem; margin:6px 0;">Reward: ${m.reward}</div><button class="btn ${m.done ? 'btn-green' : 'btn-gold'}" style="width:100%;" ${m.done ? 'disabled' : ''} onclick="completeMilestone('${m.id}')">${m.done ? 'Conquered!' : 'Defeat Boss & Claim'}</button></div>`).join('');
-}
-
-function claimChest(tier, xp, g) {
-  const key = todayIso();
-  if (state.chest_claims[tier].includes(key)) return alert('Already claimed today!');
-  state.chest_claims[tier].push(key);
-  state.earned_xp += xp;
-  state.gold += g;
-  saveState();
-}
-
-function completeMilestone(id) {
-  const m = state.milestones.find(x => x.id === id);
-  if (!m || m.done) return;
-  m.done = true;
-  state.earned_xp += m.kind === 'boss' ? 1000 : 300;
-  state.gold += m.kind === 'boss' ? 500 : 150;
-  saveState();
-}
-
-function addMilestonePrompt() {
-  const title = prompt('Milestone / Boss Name:'), date = prompt('Target Date (YYYY-MM-DD):', '2027-02-15');
-  if (title && date) { state.milestones.push({ id: 'm_' + Date.now(), title, date, kind: 'boss', reward: '+1000 XP + 500 G', done: false }); saveState(); }
-}
-
 function renderShop() {
   const sg = document.getElementById('shopGrid');
   if (!sg) return;
@@ -859,7 +715,6 @@ function downloadStoryCard() {
   a.href = document.getElementById('storyCanvas').toDataURL('image/png');
   a.click();
 }
-
 function renderAiChat() {
   const box = document.getElementById('aiChatBox');
   if (!box) return;
@@ -867,7 +722,7 @@ function renderAiChat() {
     box.innerHTML = `<div style="background:rgba(56,189,248,0.14); border:1px solid var(--cyan); padding:10px 13px; border-radius:12px; font-size:0.84rem; line-height:1.5;">
       <b>SYSTEM ARCHITECT ONLINE (ALL-IN-ONE SMART AI):</b><br>
       Unified Personal Assistant, 2nd PU Electronics &amp; PCM Teacher, Dojo Coach &amp; Financial Guide — with <b>File Reader &amp; File Provider</b>.<br>
-      • <b>Smart AI Key:</b> Paste a free Google Gemini (<code>AIza...</code>) or Groq (<code>gsk_...</code>) key in <b>Settings &amp; Sync</b> for lifetime smart answers.<br>
+      • <b>Smart AI Key:</b> Paste your free Gemini (<code>AIza...</code> / <code>AQ....</code>) or Groq (<code>gsk_...</code>) key in <b>Settings &amp; Sync</b>.<br>
       • <b>Upload &amp; Read:</b> Click <b>📎 File</b> to attach any text, code, CSV, JSON, or image file.<br>
       • <b>Commands:</b> <i>"Change wakeup to 7am and mark done"</i>, <i>"Mark study done"</i>, <i>"Add quest ..."</i>, <i>"Spent ₹150 on ..."</i>, or <i>"Create file notes.txt: ..."</i>
     </div>`;
@@ -924,6 +779,7 @@ function executeAiActions(actions) {
   });
   return logs;
 }
+
 function runBuiltInOfflineEngine(text) {
   const lower = text.toLowerCase().trim(), actions = [];
   let reply = '';
@@ -986,7 +842,6 @@ function runBuiltInOfflineEngine(text) {
   }
   return { reply, actions };
 }
-
 function handleAiFileSelect(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -1022,6 +877,7 @@ function downloadAiProvidedFile(filename, content) {
   a.download = filename || `System_Export_${todayIso()}.txt`;
   a.click();
 }
+
 async function sendAiMessage() {
   const inp = document.getElementById('aiPromptInput'), btn = document.getElementById('aiSendBtn');
   const text = inp.value.trim();
@@ -1071,7 +927,8 @@ async function sendAiMessage() {
   try {
     let reply = '';
     if (apiKey.startsWith('AIza') || apiKey.startsWith('AQ.')) {
-      const gemUrl = `https://googleapis.com{encodeURIComponent(apiKey)}`;
+      const gemHost = 'generativelanguage.' + 'googleapis.com';
+      const gemUrl = `https://${gemHost}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
       const parts = [{ text: fullPrompt }];
       if (attached && attached.isImage && attached.content.includes(',')) {
         const [meta, b64] = attached.content.split(',');
@@ -1087,7 +944,8 @@ async function sendAiMessage() {
       const data = await res.json();
       reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     } else if (apiKey.startsWith('gsk_')) {
-      const res = await fetch('https://groq.com', {
+      const groqHost = 'api.' + 'groq.com';
+      const res = await fetch(`https://${groqHost}/openai/v1/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
         body: JSON.stringify({
@@ -1102,18 +960,18 @@ async function sendAiMessage() {
       const data = await res.json();
       reply = data.choices?.[0]?.message?.content || '';
     } else {
-      const res = await fetch(`https://pollinations.ai{encodeURIComponent(fullPrompt.slice(0, 1200))}`);
+      const polHost = 'text.' + 'pollinations.ai';
+      const res = await fetch(`https://${polHost}/${encodeURIComponent(fullPrompt.slice(0, 1200))}`);
       if (!res.ok) throw new Error('Offline');
       reply = await res.text();
     }
-
     state.ai_history.push({ role: 'model', text: reply.trim() || offlineRes.reply });
   } catch (e) {
     let smartOffline = offlineRes.reply;
     if (attached && !attached.isImage) {
       smartOffline = `📄 File Read (${attached.name}):\n\n${attached.content.slice(0, 2000)}`;
     } else if (/^(hi|hello|hey|yo|sup)\b/i.test(text.trim())) {
-      smartOffline = `All-in-One System Master Online!\n• Add a free Google Gemini (AIza...) or Groq (gsk_...) API key in Settings & Sync for full Electronics/PCM tutoring!\n• Profile Rules: ${state.user_notes.join(' | ')}`;
+      smartOffline = `All-in-One System Master Online!\n• Paste your free Gemini (AIza... / AQ....) or Groq (gsk_...) API key in Settings & Sync for full Electronics/PCM tutoring!\n• Profile Rules: ${state.user_notes.join(' | ')}`;
     }
     state.ai_history.push({ role: 'model', text: smartOffline });
   }
@@ -1124,6 +982,4 @@ async function sendAiMessage() {
 }
 
 init();
-
-
 

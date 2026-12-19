@@ -143,6 +143,7 @@
       <strong id="penaltyMsg" style="color:var(--red);">ACTIVE PENALTY</strong>
       <button class="btn btn-red" onclick="servePenalty()">Mark Penalty Completed</button>
     </div>
+
     <div class="main-grid">
       <div class="card" style="text-align:center;">
         <div class="crest-orb" id="crestOrb">F</div>
@@ -283,6 +284,7 @@
             </div>
           </div>
         </div>
+
         <!-- TAB 5: ARMORY -->
         <div id="tab-armory" class="section">
           <div class="card">
@@ -317,7 +319,6 @@
           </div>
           <div class="q-grid" id="shopGrid"></div>
         </div>
-
         <!-- TAB 8: TREASURY ₹ -->
         <div id="tab-treasury" class="section">
           <div class="cd-grid">
@@ -361,6 +362,7 @@
             <div class="q-grid" id="finLedgerList"></div>
           </div>
         </div>
+
         <!-- TAB 9: ALL-IN-ONE AI MASTER -->
         <div id="tab-ai" class="section">
           <div class="card">
@@ -371,11 +373,8 @@
               </div>
               <button class="btn btn-red" onclick="clearAiChat()">Clear Chat</button>
             </div>
-
             <div id="aiChatBox" style="height:360px; overflow-y:auto; background:rgba(8,12,30,0.85); border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:10px;"></div>
-
             <div id="aiFilePreview" style="display:none; font-size:0.78rem; color:var(--gold); background:rgba(251,191,36,0.12); border:1px solid var(--gold); padding:6px 10px; border-radius:8px; margin-bottom:8px;"></div>
-
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <label class="btn btn-cyan" style="cursor:pointer; margin:0; padding:9px 12px;" title="Attach TXT, MD, CSV, JSON, Code, or Image">
                 📎 File
@@ -393,7 +392,7 @@
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin:10px 0;">
               <input type="text" id="gistIdInput" class="inp" placeholder="GitHub Gist ID">
               <input type="password" id="githubTokenInput" class="inp" placeholder="GitHub Personal Access Token">
-              <input type="password" id="aiApiKeyInput" class="inp" placeholder="Free AI Key (Gemini AIza... or Groq gsk_...)">
+              <input type="password" id="aiApiKeyInput" class="inp" placeholder="Free AI Key (Gemini AIza/AQ or Groq gsk_)">
               <input type="number" id="screenCapInput" class="inp" placeholder="Screen Cap Mins (90)">
               <input type="number" id="overloadInput" class="inp" placeholder="Weekly Overload % (5)">
             </div>
@@ -453,19 +452,21 @@
         </select>
         <button class="btn btn-gold" onclick="downloadStoryCard()">Download 1080x1920 Story PNG</button>
       </div>
-      <canvas id="storyCanvas" width="1080" height="1920" style="width:100%; max-width:260px; display:block; margin:12px auto 0; border-radius:12px; border:1px solid var(--border);"></canvas>
+      <canvas id="storyCanvas" width="1080" height="1920" style="width:100%; max-width:260px; display:block; margin:12px auto 0; border-radius:12px; border:1px solid #334155;"></canvas>
     </div>
   </div>
 
-  <!-- RECEIPT PROOF MODAL -->
+  <!-- PAYMENT PROOF MODAL -->
   <div id="proofModal" class="modal">
-    <div class="modal-box">
+    <div class="modal-box" style="text-align:center;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong id="proofModalTitle" style="color:var(--cyan);">Payment Proof</strong>
+        <strong id="proofModalTitle" style="color:var(--gold);">Payment Proof</strong>
         <button class="btn btn-red" onclick="document.getElementById('proofModal').style.display='none'">Close</button>
       </div>
-      <img id="proofModalImg" style="width:100%; border-radius:12px; margin-bottom:10px;" />
-      <a id="proofDownloadLink" class="btn btn-cyan" style="display:inline-block; text-decoration:none;">Download Receipt Image</a>
+      <img id="proofModalImg" src="" alt="Receipt Proof" style="max-width:100%; max-height:68vh; border-radius:10px; border:1px solid #334155;">
+      <div style="margin-top:10px;">
+        <a id="proofDownloadLink" class="btn btn-cyan" download="payment_proof.jpg" style="text-decoration:none;">Download Receipt Image</a>
+      </div>
     </div>
   </div>
 
