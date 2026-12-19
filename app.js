@@ -6,6 +6,7 @@ const DEFAULT_GITHUB_TOKEN = '';
 let state = {
   gist_id: DEFAULT_GIST_ID,
   github_token: DEFAULT_GITHUB_TOKEN,
+  ai_api_key: '',
   earned_xp: 0,
   gold: 100,
   life_chapter: 'CHAPTER 1: AWAKENING ARC (17.5 -> 18.0)',
@@ -57,10 +58,10 @@ function ensureStateDefaults() {
 
   if (state.quests.length === 0) {
     state.quests = [
-      { id: 'q_study', title: 'Deep Study (PCM / Electronics)', category: 'Mind', type: 'blocks', base_target: 4, step: 0.5, unit: 'hrs', xp: 40, gold: 20, scalable: false, module: 'study' },
-      { id: 'q_karate', title: 'Shito-Ryu Kata & Conditioning', category: 'Body', type: 'blocks', base_target: 1.5, step: 0.5, unit: 'hrs', xp: 35, gold: 15, scalable: true, module: 'workout' },
-      { id: 'q_strength', title: 'Pushups & Core Strength', category: 'Body', type: 'counter', base_target: 60, step: 15, unit: 'reps', xp: 25, gold: 12, scalable: true, module: 'workout' },
-      { id: 'q_water', title: 'Hydration Protocol', category: 'Discipline', type: 'counter', base_target: 3000, step: 500, unit: 'ml', xp: 15, gold: 8, scalable: false, module: 'core' },
+      { id: 'q_study', title: 'Deep Study (PCM / Electronics)', category: 'Mind', type: 'counter', base_target: 240, step: 30, unit: 'mins', xp: 40, gold: 20, scalable: false, module: 'study' },
+      { id: 'q_karate', title: 'Shito-Ryu Kata & Conditioning', category: 'Skill', type: 'counter', base_target: 60, step: 30, unit: 'mins', xp: 35, gold: 15, scalable: true, module: 'workout' },
+      { id: 'q_strength', title: 'Strength & Calisthenics', category: 'Body', type: 'counter', base_target: 60, step: 30, unit: 'mins', xp: 25, gold: 12, scalable: true, module: 'workout' },
+      { id: 'q_water', title: 'Hydration Protocol', category: 'Discipline', type: 'counter', base_target: 3000, step: 250, unit: 'ml', xp: 15, gold: 8, scalable: false, module: 'core' },
       { id: 'q_protein', title: 'Clean Veg Fuel & Protein', category: 'Body', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 20, gold: 10, scalable: false, module: 'nutrition' },
       { id: 'q_wake', title: '04:30 AM Wake-Up Lock', category: 'Discipline', type: 'check', base_target: 1, step: 1, unit: 'done', xp: 25, gold: 12, scalable: false, module: 'core' }
     ];
@@ -168,7 +169,9 @@ function getScaleMultiplier() {
 function getScaledTarget(q) {
   if (!q.scalable) return q.base_target;
   const raw = q.base_target * getScaleMultiplier();
-  return q.type === 'blocks' ? Math.round(raw * 2) / 2 : Math.round(raw);
+  if (q.type === 'blocks') return Math.round(raw * 2) / 2;
+  if (q.step && q.step > 1) return Math.round(raw / q.step) * q.step;
+  return Math.round(raw);
 }
 
 function getDayLog(dateStr) {
@@ -503,7 +506,7 @@ function renderStatusCharts() {
     state.quests.forEach(q => {
       const v = Number(lg.progress[q.id] || 0);
       if (v > 0 && scores[q.category] !== undefined) scores[q.category] = Math.min(100, scores[q.category] + 2);
-      if (q.id === 'q_study' && v >= 4) scores.Focus = Math.min(100, scores.Focus + 2);
+      if (q.id === 'q_study' && v >= 240) scores.Focus = Math.min(100, scores.Focus + 2);
     });
   });
   const cx = 180, cy = 160, rMax = 105;
@@ -754,6 +757,7 @@ function addRewardPrompt() {
 function renderSettings() {
   document.getElementById('gistIdInput').value = state.gist_id || '';
   document.getElementById('githubTokenInput').value = state.github_token || '';
+  document.getElementById('aiApiKeyInput').value = state.ai_api_key || '';
   document.getElementById('screenCapInput').value = state.screen_time_limit_mins;
   document.getElementById('overloadInput').value = state.overload_rate_pct;
   document.getElementById('modStudy').checked = state.modules.study !== false;
@@ -767,6 +771,7 @@ function renderSettings() {
 function saveSyncSettings() {
   state.gist_id = document.getElementById('gistIdInput').value.trim();
   state.github_token = document.getElementById('githubTokenInput').value.trim();
+  state.ai_api_key = document.getElementById('aiApiKeyInput').value.trim();
   state.screen_time_limit_mins = Number(document.getElementById('screenCapInput').value || 90);
   state.overload_rate_pct = Number(document.getElementById('overloadInput').value || 5);
   saveState();
@@ -860,11 +865,11 @@ function renderAiChat() {
   if (!box) return;
   if (!state.ai_history || state.ai_history.length === 0) {
     box.innerHTML = `<div style="background:rgba(56,189,248,0.14); border:1px solid var(--cyan); padding:10px 13px; border-radius:12px; font-size:0.84rem; line-height:1.5;">
-      <b>SYSTEM ARCHITECT ONLINE (ALL-IN-ONE ENGINE):</b><br>
+      <b>SYSTEM ARCHITECT ONLINE (ALL-IN-ONE SMART AI):</b><br>
       Unified Personal Assistant, 2nd PU Electronics &amp; PCM Teacher, Dojo Coach &amp; Financial Guide — with <b>File Reader &amp; File Provider</b>.<br>
-      • <b>Upload &amp; Read:</b> Click <b>📎 File</b> to attach any text, code, CSV, JSON, or image file for instant analysis.<br>
-      • <b>Generate &amp; Download:</b> Type <i>"Create file study_plan.md: ..."</i> or <i>"Export report"</i> to download a file directly.<br>
-      • <b>Commands:</b> <i>"Remember ..."</i>, <i>"Add quest ..."</i>, <i>"Spent ₹150 on ..."</i>, or ask any Electronics/PCM question!
+      • <b>Smart AI Key:</b> Paste a free Google Gemini (<code>AIza...</code>) or Groq (<code>gsk_...</code>) key in <b>Settings &amp; Sync</b> for lifetime smart answers.<br>
+      • <b>Upload &amp; Read:</b> Click <b>📎 File</b> to attach any text, code, CSV, JSON, or image file.<br>
+      • <b>Commands:</b> <i>"Change wakeup to 7am and mark done"</i>, <i>"Mark study done"</i>, <i>"Add quest ..."</i>, <i>"Spent ₹150 on ..."</i>, or <i>"Create file notes.txt: ..."</i>
     </div>`;
     return;
   }
@@ -882,8 +887,19 @@ function executeAiActions(actions) {
   const logs = [];
   actions.forEach(act => {
     if (act.type === 'add_quest' && act.title) {
-      state.quests.push({ id: 'q_' + Date.now() + Math.floor(Math.random() * 99), title: act.title, category: act.category || 'Mind', type: act.qtype || 'blocks', base_target: Number(act.target || 1), step: Number(act.step || 1), unit: act.unit || 'hrs', xp: Number(act.xp || 25), gold: Number(act.gold || 12), scalable: !!act.scalable, module: act.module || 'core' });
-      logs.push(`+ Added Quest: ${act.title} (${act.target || 1} ${act.unit || 'hrs'})`);
+      state.quests.push({ id: 'q_' + Date.now() + Math.floor(Math.random() * 99), title: act.title, category: act.category || 'Mind', type: act.qtype || 'counter', base_target: Number(act.target || 60), step: Number(act.step || 30), unit: act.unit || 'mins', xp: Number(act.xp || 25), gold: Number(act.gold || 12), scalable: !!act.scalable, module: act.module || 'core' });
+      logs.push(`+ Added Quest: ${act.title} (${act.target || 60} ${act.unit || 'mins'})`);
+    } else if (act.type === 'update_quest' && act.keyword) {
+      const kw = act.keyword.toLowerCase();
+      const q = state.quests.find(x => x.title.toLowerCase().includes(kw));
+      if (q) {
+        if (act.newTitle) q.title = act.newTitle;
+        if (act.markDone) {
+          const log = getDayLog(viewDate);
+          if (!log.finalized) log.progress[q.id] = getScaledTarget(q);
+        }
+        logs.push(`✓ Updated "${q.title}"${act.markDone ? ' & marked Done' : ''}`);
+      }
     } else if (act.type === 'delete_quest' && act.keyword) {
       const kw = act.keyword.toLowerCase(), before = state.quests.length;
       state.quests = state.quests.filter(q => !q.title.toLowerCase().includes(kw) && q.id !== act.keyword);
@@ -911,6 +927,8 @@ function executeAiActions(actions) {
 function runBuiltInOfflineEngine(text) {
   const lower = text.toLowerCase().trim(), actions = [];
   let reply = '';
+  const wakeChangeM = text.match(/(?:change|set|update)\s+wake\s*(?:up)?.*?(?:to|@)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+  const markDoneM = text.match(/mark\s+(.+?)\s+done/i);
   const addQ = text.match(/add\s+quest\s+(.+)/i);
   const delQ = text.match(/(?:delete|remove)\s+quest\s+(.+)/i);
   const addR = text.match(/add\s+reward\s+(.+)/i);
@@ -919,38 +937,48 @@ function runBuiltInOfflineEngine(text) {
   const recM = text.match(/(?:received|earned|got|income)\s*₹?\s*(\d+(?:\.\d+)?)\s*(?:from|for)?\s*([^,]+)?/i);
   const wakeM = text.match(/wake\s*(?:up)?\s*(?:at)?\s*(\d{1,2}:\d{2})(?:\s*(?:for|on)\s*(.+))?/i);
 
-  if (addQ) {
+  if (wakeChangeM) {
+    const newTime = wakeChangeM[1].toUpperCase();
+    const markDone = /mark\s+done/i.test(text);
+    actions.push({ type: 'update_quest', keyword: 'wake', newTitle: `${newTime} Wake-Up Lock`, markDone });
+    reply = `Updated Wake-Up quest to ${newTime}${markDone ? ' and marked it Done ✓' : ''}.`;
+  } else if (markDoneM) {
+    const kw = markDoneM[1].trim();
+    actions.push({ type: 'update_quest', keyword: kw, markDone: true });
+    reply = `Marked quest matching "${kw}" as Done ✓.`;
+  } else if (addQ) {
     let raw = addQ[1].trim();
     const numM = raw.match(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|ml|pages?|reps?)/i);
-    const target = numM ? Number(numM[1]) : 1, unit = numM ? numM[2].toLowerCase() : 'done';
-    const qtype = numM ? (unit.startsWith('hr') || unit.startsWith('hour') ? 'blocks' : 'counter') : 'check';
+    let target = numM ? Number(numM[1]) : 60, unit = numM ? numM[2].toLowerCase() : 'mins';
+    if (unit.startsWith('hr') || unit.startsWith('hour')) { target = Math.round(target * 60); unit = 'mins'; }
+    const qtype = numM || !raw.match(/\b(check|wake|protein)\b/i) ? 'counter' : 'check';
     const title = raw.replace(/(\d+(?:\.\d+)?)\s*(hrs?|hours?|mins?|ml|pages?|reps?)/i, '').trim() || raw;
-    actions.push({ type: 'add_quest', title, category: 'Mind', qtype, target, step: qtype === 'blocks' ? 0.5 : 1, unit, xp: 25, gold: 12 });
-    reply = `Executed locally: Created quest "${title}".`;
+    actions.push({ type: 'add_quest', title, category: 'Mind', qtype, target, step: 30, unit, xp: 25, gold: 12 });
+    reply = `Created counter quest "${title}" (${target} ${unit}, +30 step).`;
   } else if (delQ) {
     actions.push({ type: 'delete_quest', keyword: delQ[1].replace(/quest/i, '').trim() });
-    reply = `Executed locally: Removed matching quest.`;
+    reply = `Removed matching quest.`;
   } else if (addR) {
     const raw = addR[1].trim(), costM = raw.match(/(\d+)\s*g/i), cost = costM ? Number(costM[1]) : 150;
     const title = raw.replace(/(\d+)\s*g/i, '').trim() || raw;
     actions.push({ type: 'add_reward', title, cost, tier: 'Custom' });
-    reply = `Executed locally: Added reward "${title}" for ${cost} G.`;
+    reply = `Added reward "${title}" for ${cost} G.`;
   } else if (delR) {
     actions.push({ type: 'delete_reward', keyword: delR[1].replace(/reward/i, '').trim() });
-    reply = `Executed locally: Removed matching reward.`;
+    reply = `Removed matching reward.`;
   } else if (spentM) {
     const amt = Number(spentM[1]), mode = lower.includes('cash') ? 'cash' : 'online';
     const note = (spentM[2] || 'Expense').replace(/\bin\s+(cash|online|upi)/i, '').trim();
     actions.push({ type: 'log_finance', txType: 'expense', mode, amount: amt, note });
-    reply = `Executed locally: Logged ₹${amt} expense (${note}) via ${mode.toUpperCase()}.`;
+    reply = `Logged ₹${amt} expense (${note}) via ${mode.toUpperCase()}.`;
   } else if (recM) {
     const amt = Number(recM[1]), mode = lower.includes('cash') ? 'cash' : 'online';
     const note = (recM[2] || 'Income').replace(/\bin\s+(cash|online|upi)/i, '').trim();
     actions.push({ type: 'log_finance', txType: 'income', mode, amount: amt, note });
-    reply = `Executed locally: Logged ₹${amt} income (${note}) in ${mode.toUpperCase()}.`;
+    reply = `Logged ₹${amt} income (${note}) in ${mode.toUpperCase()}.`;
   } else if (wakeM) {
     actions.push({ type: 'set_wake', wake: wakeM[1].padStart(5, '0'), subject: (wakeM[2] || '').trim() });
-    reply = `Executed locally: Updated tomorrow's wake-up lock to ${wakeM[1]}.`;
+    reply = `Updated tomorrow's wake-up lock to ${wakeM[1]}.`;
   } else {
     const st = getDayStats(viewDate);
     const net = Number(state.finance.cash_balance || 0) + Number(state.finance.online_balance || 0);
@@ -994,7 +1022,6 @@ function downloadAiProvidedFile(filename, content) {
   a.download = filename || `System_Export_${todayIso()}.txt`;
   a.click();
 }
-
 async function sendAiMessage() {
   const inp = document.getElementById('aiPromptInput'), btn = document.getElementById('aiSendBtn');
   const text = inp.value.trim();
@@ -1009,7 +1036,7 @@ async function sendAiMessage() {
   inp.value = '';
   clearPendingAiFile();
   btn.disabled = true;
-  btn.textContent = 'Processing...';
+  btn.textContent = 'Thinking...';
   renderAiChat();
 
   const createFileMatch = text.match(/^(?:create|make|generate|provide|export)\s+(?:file|report)(?:\s+([^\s:]+))?\s*:?\s*([\s\S]*)/i);
@@ -1020,21 +1047,6 @@ async function sendAiMessage() {
     downloadAiProvidedFile(fname, customBody || defaultReport);
     state.ai_history.push({ role: 'model', text: `Generated & downloaded file: ${fname}` });
     btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
-  }
-
-  if (attached) {
-    if (attached.isImage) {
-      state.ai_history.push({ role: 'model', text: `🖼️ Image Attached: ${attached.name}\nLoaded into System Viewer. Note: For payment receipts with ₹ tracking, you can also attach them in the Treasury ₹ tab to store in your Proof Vault.` });
-      btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
-    }
-    if (!text || /^(read|show|preview|open|extract|content)/i.test(text)) {
-      const lines = attached.content.split('\n').length, chars = attached.content.length;
-      state.ai_history.push({
-        role: 'model',
-        text: `📄 File Read: ${attached.name} (${lines} lines, ${chars} chars)\n\n${attached.content.slice(0, 2000)}${chars > 2000 ? '\n...(truncated preview)' : ''}`
-      });
-      btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
-    }
   }
 
   if (/^(?:remember|note|my rule|i am|iam)\b/i.test(text)) {
@@ -1050,21 +1062,60 @@ async function sendAiMessage() {
     btn.disabled = false; btn.textContent = 'Send'; saveState(); return;
   }
 
-  const allInOneRole = 'You are the unified All-in-One System Architect: Personal Assistant, 2nd PU Electronics & PCM Teacher, Shito-Ryu Karate/Fitness Coach, and INR Treasury Advisor.';
-  const fileSnippet = attached && !attached.isImage ? `\nFile (${attached.name}):\n${attached.content.slice(0, 3000)}` : '';
+  const allInOneRole = 'You are the unified All-in-One System Architect: Personal Assistant, 2nd PU Electronics & PCM Teacher, Shito-Ryu Karate/Fitness Coach, and INR Treasury Advisor. Be clear, helpful, and concise.';
+  const fileSnippet = attached && !attached.isImage ? `\nAttached File (${attached.name}):\n${attached.content.slice(0, 6000)}` : '';
   const sysContext = `XP:${state.earned_xp}, Gold:${state.gold}, Done:${getDayStats(todayIso()).pct}%, Rules:${state.user_notes.join('; ')}`;
-  const shortPrompt = `${allInOneRole} State: ${sysContext}.${fileSnippet}\nUser: ${text}`;
+  const fullPrompt = `${allInOneRole}\nCurrent State: ${sysContext}.${fileSnippet}\nUser: ${text || 'Analyze this file.'}`;
+  const apiKey = (state.ai_api_key || '').trim();
 
   try {
-    const getUrl = ['https:/', 'text.' + 'pollinations.ai', encodeURIComponent(shortPrompt)].join('/');
-    const res = await fetch(getUrl);
-    if (!res.ok) throw new Error('Online AI unavailable');
-    const reply = await res.text();
+    let reply = '';
+    if (apiKey.startsWith('AIza')) {
+      const gemHost = 'https://googleapis.com';
+      const gemUrl = `https://${gemHost}/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const parts = [{ text: fullPrompt }];
+      if (attached && attached.isImage && attached.content.includes(',')) {
+        const [meta, b64] = attached.content.split(',');
+        const mime = (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg';
+        parts.push({ inline_data: { mime_type: mime, data: b64 } });
+      }
+      const res = await fetch(gemUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+      if (!res.ok) throw new Error('Gemini error');
+      const data = await res.json();
+      reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else if (apiKey.startsWith('gsk_')) {
+      const groqHost = 'https://groq.com';
+      const res = await fetch(`https://${groqHost}/openai/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: `${allInOneRole} State: ${sysContext}` },
+            { role: 'user', content: `${fileSnippet}\n${text || 'Analyze this file.'}` }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error('Groq error');
+      const data = await res.json();
+      reply = data.choices?.[0]?.message?.content || '';
+    } else {
+      const polHost = 'text.pollinations.ai';
+      const res = await fetch(`https://${polHost}/${encodeURIComponent(fullPrompt.slice(0, 1200))}`);
+      if (!res.ok) throw new Error('Offline');
+      reply = await res.text();
+    }
     state.ai_history.push({ role: 'model', text: reply.trim() || offlineRes.reply });
   } catch (e) {
     let smartOffline = offlineRes.reply;
-    if (/^(hi|hello|hey|yo|sup)\b/i.test(text.trim())) {
-      smartOffline = `All-in-One System Master Online!\n• Profile Rules: ${state.user_notes.join(' | ')}\n• Use 📎 File to read/analyze any file, or type "Create file notes.txt: ..." to generate & download a file.`;
+    if (attached && !attached.isImage) {
+      smartOffline = `📄 File Read (${attached.name}):\n\n${attached.content.slice(0, 2000)}`;
+    } else if (/^(hi|hello|hey|yo|sup)\b/i.test(text.trim())) {
+      smartOffline = `All-in-One System Master Online!\n• Add a free Google Gemini (AIza...) or Groq (gsk_...) API key in Settings & Sync for full Electronics/PCM tutoring!\n• Profile Rules: ${state.user_notes.join(' | ')}`;
     }
     state.ai_history.push({ role: 'model', text: smartOffline });
   }

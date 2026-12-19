@@ -389,10 +389,11 @@
         <!-- TAB 10: SETTINGS & SYNC -->
         <div id="tab-settings" class="section">
           <div class="card">
-            <strong style="color:var(--cyan);">Cross-Device GitHub Gist Cloud Sync</strong>
+            <strong style="color:var(--cyan);">Cross-Device Cloud Sync &amp; Free Smart AI Key</strong>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin:10px 0;">
               <input type="text" id="gistIdInput" class="inp" placeholder="GitHub Gist ID">
               <input type="password" id="githubTokenInput" class="inp" placeholder="GitHub Personal Access Token">
+              <input type="password" id="aiApiKeyInput" class="inp" placeholder="Free AI Key (Gemini AIza... or Groq gsk_...)">
               <input type="number" id="screenCapInput" class="inp" placeholder="Screen Cap Mins (90)">
               <input type="number" id="overloadInput" class="inp" placeholder="Weekly Overload % (5)">
             </div>
@@ -422,9 +423,9 @@
             <div style="display:flex; gap:7px; flex-wrap:wrap; margin:8px 0;">
               <input type="text" id="newQTitle" class="inp" placeholder="Quest Title">
               <select id="newQCat" class="inp"><option>Mind</option><option>Body</option><option>Discipline</option><option>Skill</option></select>
-              <select id="newQType" class="inp"><option value="blocks">Time Blocks</option><option value="counter">Counter</option><option value="check">Checkbox</option></select>
+              <select id="newQType" class="inp"><option value="counter">Counter (+30 mins)</option><option value="blocks">Time Blocks</option><option value="check">Checkbox</option></select>
               <input type="number" id="newQTarget" class="inp" style="width:90px;" placeholder="Target">
-              <input type="number" id="newQStep" class="inp" style="width:80px;" placeholder="Step">
+              <input type="number" step="0.5" id="newQStep" class="inp" style="width:80px;" placeholder="Step">
               <input type="text" id="newQUnit" class="inp" style="width:90px;" placeholder="Unit">
               <button class="btn btn-green" onclick="addQuest()">Add Quest</button>
             </div>
