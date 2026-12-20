@@ -7,8 +7,8 @@
 <style>
   :root {
     --bg: #060913;
-    --panel: rgba(15, 23, 42, 0.88);
-    --card: rgba(30, 41, 59, 0.72);
+    --panel: rgba(15, 23, 42, 0.9);
+    --card: rgba(30, 41, 59, 0.75);
     --border: rgba(56, 189, 248, 0.28);
     --cyan: #38bdf8;
     --gold: #fbbf24;
@@ -20,12 +20,12 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
   body { background: radial-gradient(circle at top, #0f172a 0%, #050811 75%); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
-  .hud-bar { position: sticky; top: 0; z-index: 50; background: rgba(6, 9, 19, 0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .hud-bar { position: sticky; top: 0; z-index: 50; background: rgba(6, 9, 19, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
   .rank-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04101f; font-weight: 900; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; letter-spacing: 0.5px; }
-  .xp-wrap { width: 150px; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
-  .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.3s; }
-  .pill { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; }
-  .btn { border: none; border-radius: 8px; padding: 8px 13px; font-weight: 800; font-size: 0.8rem; cursor: pointer; transition: 0.15s; color: #04101f; }
+  .xp-wrap { width: 145px; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #fbbf24); transition: width 0.3s; }
+  .pill { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
+  .btn { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer; transition: 0.15s; color: #04101f; }
   .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-cyan { background: var(--cyan); }
@@ -35,10 +35,10 @@
   .container { max-width: 1240px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
   @media (max-width: 880px) { .container { grid-template-columns: 1fr; } }
   .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
-  .boss-banner { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,27,75,0.9)); border: 1px solid rgba(251,191,36,0.4); border-radius: 16px; padding: 14px 18px; }
-  .exam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 12px; }
-  .exam-box { background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.22); border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; }
-  .exam-box input { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 6px; padding: 4px 6px; margin-top: 4px; font-size: 0.76rem; }
+  .boss-banner { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(30,27,75,0.92)); border: 1px solid rgba(251,191,36,0.4); border-radius: 16px; padding: 14px 18px; }
+  .timer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+  .timer-box { background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.28); border-radius: 11px; padding: 10px 12px; }
+  .timer-val { font-size: 1.15rem; font-weight: 900; color: var(--gold); margin: 4px 0; font-variant-numeric: tabular-nums; }
   .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
   .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 7px 12px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
   .tab-btn.active { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
@@ -46,16 +46,17 @@
   .section.active { display: block; }
   .q-item { background: var(--card); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
   .q-item.done { border-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+  .q-item.over { border-color: var(--gold); background: rgba(251, 191, 36, 0.1); }
   .q-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .q-controls { display: flex; align-items: center; gap: 6px; }
-  .cat-pill { font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; }
+  .q-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cat-pill { font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; }
   .tag-Mind { background: rgba(56,189,248,0.2); color: var(--cyan); }
   .tag-Body { background: rgba(52,211,153,0.2); color: var(--green); }
   .tag-Discipline { background: rgba(251,191,36,0.2); color: var(--gold); }
   .tag-Skill { background: rgba(244,114,182,0.2); color: var(--pink); }
   .sub-info { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
-  input, select { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  input, select { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.8rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
   .cal-head { text-align: center; font-size: 0.75rem; font-weight: 800; color: var(--cyan); }
   .cal-cell { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px; min-height: 54px; cursor: pointer; }
@@ -64,29 +65,23 @@
   .cal-cell.over { border-color: var(--gold); background: rgba(251,191,36,0.15); }
   .cal-cell.miss { border-color: var(--red); background: rgba(248,113,113,0.12); }
   .cal-cell.future { opacity: 0.45; cursor: default; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
-  .modal-box { background: #0f172a; border: 1px solid var(--cyan); border-radius: 16px; padding: 18px; max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.84); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+  .modal-box { background: #0f172a; border: 1px solid var(--cyan); border-radius: 16px; padding: 18px; max-width: 540px; width: 100%; max-height: 92vh; overflow-y: auto; }
 </style>
 </head>
 <body>
 
 <div class="hud-bar">
-  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-    <span class="rank-badge" id="hudRank">E-Rank Novice</span>
-    <strong id="hudLevel" style="color:var(--cyan);">Lv.1</strong>
+  <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+    <span class="rank-badge" id="hudRank">F-Rank</span>
+    <strong id="hudAgeLevel" style="color:var(--gold); font-size:0.92rem;">Lv. 17.49</strong>
     <div class="xp-wrap"><div class="xp-fill" id="hudXpFill"></div></div>
-    <span class="sub-info" id="hudXpText">0 / 500 XP</span>
+    <span class="sub-info" id="hudXpText">0 / 1000 XP</span>
   </div>
   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
     <span class="pill" style="color:var(--gold);" id="hudGold">100 G</span>
-    <span class="pill" style="color:var(--green);" id="daySummaryBadge">0% Done (+0 XP)</span>
-    <span class="pill" id="hudSprintDay">Pre-Sprint</span>
-    <select id="regionSelect" onchange="changeRegion(this.value)">
-      <option>All Regions</option>
-      <option>Dojo Arena</option>
-      <option>Exam Citadel</option>
-      <option>Builder Forge</option>
-    </select>
+    <span class="pill" style="color:var(--green);" id="daySummaryBadge">0% (+0 XP)</span>
+    <span class="pill" id="hudSprintDay">Sprint Day 1</span>
     <span class="pill" id="syncStatusPill" style="color:var(--cyan);">Local Mode</span>
     <button class="btn btn-cyan" onclick="syncWithGist(true)">Sync</button>
   </div>
@@ -94,40 +89,36 @@
 
 <div class="container">
   <div class="boss-banner">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <div>
-        <span class="cat-pill tag-Discipline">ACTIVE BOSS ARC // DEC 25, 2026 – JUN 25, 2027</span>
-        <h2 style="margin-top:4px; font-size:1.15rem;">Shito-Ryu Black Belt &amp; 2nd PU / JEE Countdown</h2>
+        <span class="cat-pill tag-Discipline">LIFELONG SYSTEM // ACTIVE COUNTDOWNS</span>
+        <h2 style="margin-top:4px; font-size:1.1rem;">Milestone &amp; Goal Timers</h2>
       </div>
-      <div style="font-size:1.35rem; font-weight:900; color:var(--gold);" id="bossCountdownText">--d --h --m</div>
+      <button class="btn btn-gold" onclick="addTimerPrompt()">+ Add Countdown Timer</button>
     </div>
-    <div class="exam-grid">
-      <div class="exam-box"><strong style="color:var(--gold);">SHITO-RYU BLACK BELT</strong><div class="sub-info">Jan 16–17, 2027</div></div>
-      <div class="exam-box"><strong style="color:var(--cyan);">1ST PREPARATORY EXAM</strong><input type="date" id="exPrep1" value="2027-01-04" onchange="updateBossCountdown()"></div>
-      <div class="exam-box"><strong style="color:var(--cyan);">PRACTICAL LAB EXAM</strong><input type="date" id="exPrac" onchange="updateBossCountdown()"></div>
-      <div class="exam-box"><strong style="color:var(--cyan);">2ND PREPARATORY EXAM</strong><input type="date" id="exPrep2" onchange="updateBossCountdown()"></div>
-      <div class="exam-box"><strong style="color:var(--pink);">JEE MAIN SESSION 1</strong><input type="date" id="exJee" onchange="updateBossCountdown()"></div>
-      <div class="exam-box"><strong style="color:var(--green);">18TH BIRTHDAY FINALE</strong><div class="sub-info">June 25, 2027 (Day 182)</div></div>
-    </div>
+    <div class="timer-grid" id="multiTimersGrid"></div>
   </div>
   <div class="panel" style="align-self:start;">
-    <div style="text-align:center;">
-      <svg width="160" height="190" viewBox="0 0 160 190">
-        <circle id="avatarAura" cx="80" cy="95" r="72" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6" opacity="0.2" />
-        <circle cx="80" cy="44" r="20" fill="#fde68a" />
-        <path d="M60 38 Q80 18 100 38" fill="#0f172a" />
-        <rect x="61" y="34" width="38" height="5" rx="2" fill="#ef4444" />
-        <path id="avatarOutfitColor" d="M48 72 L112 72 L120 132 L40 132 Z" fill="#f8fafc" stroke="#334155" stroke-width="2" />
-        <rect id="avatarBeltColor" x="45" y="106" width="70" height="9" rx="3" fill="#78350f" />
-        <rect x="52" y="132" width="22" height="44" rx="5" fill="#1e293b" />
-        <rect x="86" y="132" width="22" height="44" rx="5" fill="#1e293b" />
-      </svg>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span class="sub-info" style="font-weight:800; color:var(--cyan);">STATUS EMBLEM</span>
+      <button class="btn btn-cyan" style="padding:4px 8px; font-size:0.72rem;" onclick="toggleAvatarMode()">Switch View</button>
+    </div>
+
+    <div id="avatarPhysiqueView" style="text-align:center;">
+      <svg id="physiqueAvatarSvg" width="180" height="220" viewBox="0 0 180 220"></svg>
       <div style="font-weight:900; color:var(--cyan); font-size:0.95rem;" id="charStateTitle">TRAINING STANCE</div>
-      <div class="sub-info" id="charGearText">Gear: White Karate Gi | Empty Hands | Senior Brown Belt</div>
+      <div class="sub-info" id="charPhysiqueSpec">162 cm | 54.0 kg | Shoulders 13.5" | Chest 31.0"</div>
+    </div>
+
+    <div id="avatarRankOnlyView" style="display:none; text-align:center; padding:18px 8px; border:1px solid var(--border); border-radius:14px; background:rgba(15,23,42,0.85);">
+      <div style="font-size:0.75rem; color:var(--muted); letter-spacing:1px;">CURRENT RANK</div>
+      <div id="emblemRankText" style="font-size:2.1rem; font-weight:900; color:var(--gold); margin:6px 0;">F-RANK</div>
+      <div id="emblemAgeText" style="font-size:1.1rem; font-weight:800; color:var(--cyan);">Lv. 17.49</div>
+      <div id="emblemXpSub" class="sub-info" style="margin-top:6px;">0 / 1000 XP</div>
     </div>
 
     <div class="q-item" style="margin-top:12px;">
-      <div style="font-size:0.78rem; font-weight:800; color:var(--gold);" id="tomorrowBanner">Tomorrow's Lock: Wake @ 04:45 — Focus: Electronics / Physics</div>
+      <div style="font-size:0.78rem; font-weight:800; color:var(--gold);" id="tomorrowBanner">Tomorrow Lock: 04:45 — Deep Focus</div>
       <div style="display:flex; gap:6px; margin-top:8px;">
         <input type="time" id="wakeTimeInput" value="04:45" style="width:105px;">
         <input type="text" id="tomorrowSubjectInput" placeholder="Tomorrow focus..." style="flex:1;">
@@ -160,43 +151,71 @@
       <button class="tab-btn" onclick="openTab('physique', this)">15-Day Physique</button>
       <button class="tab-btn" onclick="openTab('calendar', this)">Calendar</button>
       <button class="tab-btn" onclick="openTab('status', this)">Status Radar</button>
-      <button class="tab-btn" onclick="openTab('armory', this)">Armory &amp; Gear</button>
-      <button class="tab-btn" onclick="openTab('bosses', this)">Bosses &amp; Chests</button>
+      <button class="tab-btn" onclick="openTab('bosses', this)">Bosses &amp; Bucket List</button>
       <button class="tab-btn" onclick="openTab('shop', this)">Reward Shop</button>
       <button class="tab-btn" onclick="openTab('treasury', this)">Treasury ₹</button>
-      <button class="tab-btn" onclick="openTab('ai', this)">AI Master &amp; PA</button>
       <button class="tab-btn" onclick="openTab('settings', this)">Settings &amp; Sync</button>
     </div>
 
     <div id="tab-quests" class="section active">
+      <div class="q-item" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.82rem;">
+          <strong style="color:var(--cyan);">Modules:</strong>
+          <label><input type="checkbox" id="dayModStudy" checked onchange="toggleModuleWithScope('study', this.checked)"> Study / Work</label>
+          <label><input type="checkbox" id="dayModWorkout" checked onchange="toggleModuleWithScope('workout', this.checked)"> Workout</label>
+          <label><input type="checkbox" id="dayModNutrition" checked onchange="toggleModuleWithScope('nutrition', this.checked)"> Nutrition</label>
+        </div>
+        <select id="modToggleScope" style="font-size:0.76rem; padding:5px 8px;">
+          <option value="today">Apply to: Selected Day Only</option>
+          <option value="future">Apply to: All Future Days</option>
+        </select>
+      </div>
       <div id="questList"></div>
     </div>
 
     <div id="tab-physique" class="section">
       <div class="q-item">
-        <strong style="color:var(--cyan);">15-Day Milestone Physique Log (+150 XP / +75 G)</strong>
+        <strong style="color:var(--cyan);">15-Day Physique &amp; Progress Photo Check-In (+150 XP / +75 G)</strong>
         <div class="grid-2" style="margin-top:8px;">
           <select id="cpSelect">
-            <option>Day 15 Check-In (Jan 9, 2027)</option>
-            <option>Day 30 Check-In (Jan 24, 2027)</option>
-            <option>Day 45 Check-In (Feb 8, 2027)</option>
-            <option>Day 60 Check-In (Feb 23, 2027)</option>
-            <option>Day 75 Check-In (Mar 10, 2027)</option>
-            <option>Day 90 Check-In (Mar 25, 2027)</option>
-            <option>Day 105 Check-In (Apr 9, 2027)</option>
-            <option>Day 120 Check-In (Apr 24, 2027)</option>
-            <option>Day 135 Check-In (May 9, 2027)</option>
-            <option>Day 150 Check-In (May 24, 2027)</option>
-            <option>Day 165 Check-In (Jun 8, 2027)</option>
-            <option>Day 180 Finale (Jun 23, 2027)</option>
+            <option>Day 0 Baseline (Dec 25, 2026)</option>
+            <option>Day 15 Check-In</option>
+            <option>Day 30 Check-In</option>
+            <option>Day 45 Check-In</option>
+            <option>Day 60 Check-In</option>
+            <option>Day 75 Check-In</option>
+            <option>Day 90 Check-In</option>
+            <option>Day 105 Check-In</option>
+            <option>Day 120 Check-In</option>
+            <option>Day 135 Check-In</option>
+            <option>Day 150 Check-In</option>
+            <option>Day 165 Check-In</option>
+            <option>Day 180 Milestone</option>
+            <option>Long-Term Checkpoint</option>
           </select>
-          <input type="number" step="0.1" id="pWeight" placeholder="Weight (kg) e.g. 54.5">
-          <input type="number" step="0.1" id="pShoulders" placeholder="Shoulders (in) e.g. 14.0">
-          <input type="number" step="0.1" id="pChest" placeholder="Chest (in) e.g. 31.5">
-          <input type="number" step="0.1" id="pTorso" placeholder="Torso (in) e.g. 19.5">
-          <input type="number" step="0.1" id="pWaist" placeholder="Waist (in) e.g. 28.0">
+          <input type="number" step="0.1" id="pWeight" placeholder="Weight (kg) [54.0]">
+          <input type="number" step="0.1" id="pShoulders" placeholder="Shoulders (in) [13.5]">
+          <input type="number" step="0.1" id="pChest" placeholder="Chest (in) [31.0]">
+          <input type="number" step="0.1" id="pTorso" placeholder="Torso (in) [19.5]">
+          <input type="number" step="0.1" id="pWaist" placeholder="Waist (in) [28.0]">
+          <input type="number" step="0.1" id="pBicepL" placeholder="Left Bicep (in) [10.5]">
+          <input type="number" step="0.1" id="pBicepR" placeholder="Right Bicep (in) [10.8]">
+          <input type="number" step="0.1" id="pForearmL" placeholder="Left Forearm (in) [9.5]">
+          <input type="number" step="0.1" id="pForearmR" placeholder="Right Forearm (in) [10.0]">
+          <input type="number" step="0.1" id="pThigh" placeholder="Thighs (in) [18.0]">
+          <input type="number" step="0.1" id="pCalf" placeholder="Calves (in) [13.0]">
         </div>
-        <button class="btn btn-green" style="margin-top:10px; width:100%;" onclick="savePhysiqueLog()">Save 15-Day Checkpoint</button>
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <div class="sub-info">Before / Day 0 Photo (Optional):</div>
+            <input type="file" id="pBeforePhoto" accept="image/*" style="width:100%; margin-top:4px;">
+          </div>
+          <div>
+            <div class="sub-info">15-Day Shirtless Mirror Selfie (For Insta):</div>
+            <input type="file" id="pAfterPhoto" accept="image/*" style="width:100%; margin-top:4px;">
+          </div>
+        </div>
+        <button class="btn btn-green" style="margin-top:10px; width:100%;" onclick="savePhysiqueLog()">Save Checkpoint &amp; Update Avatar</button>
       </div>
       <div id="physiqueList"></div>
     </div>
@@ -210,26 +229,26 @@
           <button class="btn btn-gold" onclick="resetCalMonth()">Current</button>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <input type="text" id="calEventTitle" placeholder="Exam / Boss title">
+          <input type="text" id="calEventTitle" placeholder="Milestone / Goal title">
           <input type="date" id="calEventDate">
           <select id="calEventType"><option value="boss">Boss</option><option value="checkpoint">Checkpoint</option></select>
           <button class="btn btn-green" onclick="addCalendarDeadline()">Add</button>
         </div>
       </div>
       <div class="cal-grid" id="calendarGrid"></div>
-      <h4 style="margin:14px 0 8px; color:var(--gold);">Locked Milestones &amp; Boss Deadlines</h4>
+      <h4 style="margin:14px 0 8px; color:var(--gold);">Locked Milestones &amp; Deadlines</h4>
       <div id="calDeadlinesList"></div>
     </div>
 
     <div id="tab-status" class="section">
       <div class="grid-2">
         <div class="q-item" style="text-align:center;">
-          <strong style="color:var(--cyan);">6-Attribute Monarch Radar</strong>
+          <strong style="color:var(--cyan);">6-Attribute System Radar</strong>
           <svg id="radarSvg" width="360" height="310" viewBox="0 0 360 310" style="max-width:100%;"></svg>
         </div>
         <div class="q-item">
-          <strong style="color:var(--gold);">Attribute Breakdown</strong>
-          <div id="attributeBars" style="margin-top:10px; font-size:0.88rem;"></div>
+          <strong style="color:var(--gold);">Attribute &amp; Rank Breakdown</strong>
+          <div id="attributeBars" style="margin-top:10px; font-size:0.86rem;"></div>
         </div>
       </div>
       <div class="q-item">
@@ -238,24 +257,19 @@
       </div>
     </div>
 
-    <div id="tab-armory" class="section">
-      <div class="q-item" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input type="text" id="irlItemName" placeholder="Real-life gear name (e.g., 5kg Weighted Vest)" style="flex:1;">
-        <select id="irlItemSlot"><option value="outfit">Outfit</option><option value="weapon">Weapon</option><option value="accessory">Belt / Accessory</option></select>
-        <input type="color" id="irlItemColor" value="#38bdf8" style="width:48px; height:36px; padding:2px;">
-        <button class="btn btn-green" onclick="addRealLifeGear()">Register IRL Gear</button>
-      </div>
-      <div class="grid-2" id="armoryGrid"></div>
-    </div>
-
     <div id="tab-bosses" class="section">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:var(--gold);">Milestone Chests &amp; Boss Encounters</strong>
+        <strong style="color:var(--gold);">Milestone Chests &amp; Active Bosses</strong>
         <button class="btn btn-gold" onclick="addMilestonePrompt()">+ Add Custom Boss</button>
       </div>
       <div class="grid-2" id="chestsGrid"></div>
-      <h4 style="margin:12px 0 8px; color:var(--cyan);">Active Boss Battles</h4>
+      <h4 style="margin:12px 0 8px; color:var(--cyan);">Major Goal Encounters</h4>
       <div class="grid-2" id="milestonesGrid"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px;">
+        <strong style="color:var(--pink);">Lifetime Bucket List Vault</strong>
+        <button class="btn btn-cyan" style="padding:5px 9px;" onclick="addBucketPrompt()">+ Add Bucket Item</button>
+      </div>
+      <div class="grid-2" id="bucketGrid"></div>
     </div>
 
     <div id="tab-shop" class="section">
@@ -265,7 +279,6 @@
       </div>
       <div class="grid-2" id="shopGrid"></div>
     </div>
-
     <div id="tab-treasury" class="section">
       <div class="grid-2" style="margin-bottom:10px;">
         <div class="q-item">
@@ -291,9 +304,9 @@
           <select id="finMode"><option value="online">Online / UPI</option><option value="cash">Cash</option></select>
           <input type="number" id="finAmount" placeholder="Amount in ₹">
           <input type="date" id="finDate">
-          <select id="finCat"><option>Food / Snacks</option><option>Transit / BMTC</option><option>Study / Books</option><option>Training / Gear</option><option>Allowance / Income</option><option>Other</option></select>
+          <select id="finCat"><option>Food / Nutrition</option><option>Transit / Travel</option><option>Study / Work</option><option>Training / Gear</option><option>Allowance / Income</option><option>Other</option></select>
           <input type="text" id="finPerson" placeholder="Paid to / Received from">
-          <input type="text" id="finNote" placeholder="Note (e.g., Ragi & Raisins)">
+          <input type="text" id="finNote" placeholder="Note">
           <input type="file" id="finReceiptInput" accept="image/*">
         </div>
         <button class="btn btn-green" style="margin-top:10px; width:100%;" onclick="addFinanceTx()">Record Transaction</button>
@@ -305,25 +318,12 @@
       <div id="finLedgerList"></div>
     </div>
 
-    <div id="tab-ai" class="section">
-      <div id="aiChatBox" style="height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; background:#090d1a; border:1px solid var(--border); border-radius:12px; margin-bottom:8px;"></div>
-      <div id="aiFilePreview" style="display:none; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:0.78rem; margin-bottom:8px;"></div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <label class="btn btn-gold" style="display:inline-flex; align-items:center; cursor:pointer;">
-          📎 File<input type="file" id="aiFileInput" style="display:none;" onchange="handleAiFileSelect(event)">
-        </label>
-        <input type="text" id="aiPromptInput" placeholder="Ask Electronics/PCM, log expenses, add quests, or create file..." style="flex:1; min-width:180px;" onkeydown="if(event.key==='Enter') sendAiMessage()">
-        <button class="btn btn-cyan" id="aiSendBtn" onclick="sendAiMessage()">Send</button>
-        <button class="btn btn-red" onclick="clearAiChat()">Clear</button>
-      </div>
-    </div>
     <div id="tab-settings" class="section">
       <div class="q-item">
-        <strong style="color:var(--cyan);">Cross-Device Cloud Sync &amp; Smart AI Key</strong>
+        <strong style="color:var(--cyan);">Cross-Device Cloud Sync (Secret Gist)</strong>
         <div class="grid-2" style="margin-top:8px;">
           <input type="text" id="gistIdInput" placeholder="Secret GitHub Gist ID">
           <input type="password" id="githubTokenInput" placeholder="GitHub Token (gist scope only)">
-          <input type="password" id="aiApiKeyInput" placeholder="Gemini (AIza...) or Groq (gsk_...) Key">
           <input type="number" id="screenCapInput" placeholder="Screen Time Cap (mins)">
           <input type="number" id="overloadInput" placeholder="Weekly Overload %">
         </div>
@@ -333,13 +333,12 @@
           <button class="btn btn-red" onclick="resetAllMemory()">Reset Progress</button>
         </div>
       </div>
-
       <div class="q-item">
-        <strong style="color:var(--green);">Active Modules &amp; Water Measure</strong>
+        <strong style="color:var(--green);">Global Modules &amp; Water Measure</strong>
         <div style="display:flex; gap:14px; flex-wrap:wrap; margin:8px 0; font-size:0.84rem;">
-          <label><input type="checkbox" id="modStudy" checked onchange="state.modules.study=this.checked; saveState();"> Study Quests</label>
-          <label><input type="checkbox" id="modWorkout" checked onchange="state.modules.workout=this.checked; saveState();"> Karate &amp; Workout</label>
-          <label><input type="checkbox" id="modNutrition" checked onchange="state.modules.nutrition=this.checked; saveState();"> Nutrition Stack</label>
+          <label><input type="checkbox" id="modStudy" checked onchange="state.modules.study=this.checked; saveState();"> Study / Work</label>
+          <label><input type="checkbox" id="modWorkout" checked onchange="state.modules.workout=this.checked; saveState();"> Workout</label>
+          <label><input type="checkbox" id="modNutrition" checked onchange="state.modules.nutrition=this.checked; saveState();"> Nutrition</label>
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <span class="sub-info">Water Step:</span>
@@ -353,6 +352,12 @@
         <strong style="color:var(--gold);">Custom Daily Quests Manager</strong>
         <div class="grid-2" style="margin-top:8px;">
           <input type="text" id="newQTitle" placeholder="Quest Title">
+          <select id="newQModule">
+            <option value="core">Module: Core (Always Active)</option>
+            <option value="study">Module: Study / Work</option>
+            <option value="workout">Module: Workout</option>
+            <option value="nutrition">Module: Nutrition</option>
+          </select>
           <select id="newQCat"><option>Mind</option><option>Body</option><option>Discipline</option><option>Skill</option></select>
           <select id="newQType"><option value="counter">Counter (+step)</option><option value="check">Single Check</option></select>
           <input type="number" id="newQTarget" placeholder="Target (e.g. 60)">
@@ -369,13 +374,13 @@
 <div id="journalModal" class="modal">
   <div class="modal-box">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong style="color:var(--pink);">9:16 Instagram Story Chronicle</strong>
+      <strong style="color:var(--pink);">9:16 Instagram Story Generator</strong>
       <button class="btn btn-red" style="padding:4px 9px;" onclick="closeJournalModal()">✕</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <select id="storyEdition" onchange="saveJournalAndRenderCard()">
         <option value="daily">Daily System Log (Cyan/Indigo)</option>
-        <option value="milestone">15-Day Milestone Edition (Gold)</option>
+        <option value="milestone">15-Day Physique &amp; Milestone Edition (Gold)</option>
       </select>
       <input type="text" id="jWin" placeholder="Biggest Win Today" oninput="saveJournalAndRenderCard()">
       <input type="text" id="jLeak" placeholder="Discipline Note / Leak Fixed" oninput="saveJournalAndRenderCard()">
@@ -389,35 +394,14 @@
 <div id="proofModal" class="modal">
   <div class="modal-box" style="text-align:center;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <strong id="proofModalTitle" style="color:var(--cyan);">Receipt Proof</strong>
+      <strong id="proofModalTitle" style="color:var(--cyan);">Photo / Proof</strong>
       <button class="btn btn-red" style="padding:4px 9px;" onclick="document.getElementById('proofModal').style.display='none'">✕</button>
     </div>
     <img id="proofModalImg" src="" style="max-width:100%; max-height:65vh; border-radius:10px; margin-bottom:10px;">
-    <a id="proofDownloadLink" class="btn btn-gold" style="display:inline-block; text-decoration:none;">Download Receipt</a>
+    <a id="proofDownloadLink" class="btn btn-gold" style="display:inline-block; text-decoration:none;">Download Image</a>
   </div>
 </div>
 
-<script>
-function updateBossCountdown() {
-  const targets = [
-    new Date('2027-01-16T09:00:00'),
-    document.getElementById('exPrep1').value ? new Date(document.getElementById('exPrep1').value + 'T09:00:00') : null,
-    document.getElementById('exPrac').value ? new Date(document.getElementById('exPrac').value + 'T09:00:00') : null,
-    document.getElementById('exPrep2').value ? new Date(document.getElementById('exPrep2').value + 'T09:00:00') : null,
-    document.getElementById('exJee').value ? new Date(document.getElementById('exJee').value + 'T09:00:00') : null,
-    new Date('2027-06-25T00:00:00')
-  ].filter(d => d && d > new Date()).sort((a, b) => a - b);
-  const el = document.getElementById('bossCountdownText');
-  if (!el || targets.length === 0) return;
-  const diff = targets.at(0) - new Date();
-  const d = Math.floor(diff / 86400000);
-  const h = Math.floor((diff % 86400000) / 3600000);
-  const m = Math.floor((diff % 3600000) / 60000);
-  el.textContent = `${d}d ${h}h ${m}m`;
-}
-updateBossCountdown();
-setInterval(updateBossCountdown, 30000);
-</script>
 <script src="app.js"></script>
 </body>
 </html>
