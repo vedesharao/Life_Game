@@ -1,475 +1,423 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LIFE GAME // ANIME AWAKENING SYSTEM</title>
-  <style>
-    :root {
-      --bg1: #090d24; --bg2: #12183d; --card: rgba(20, 27, 64, 0.88);
-      --border: rgba(56, 189, 248, 0.35); --cyan: #38bdf8; --gold: #fbbf24;
-      --green: #34d399; --pink: #f472b6; --red: #fb7185; --text: #f8fafc; --muted: #94a3b8;
-    }
-    body.region-gravity { --bg1: #071921; --bg2: #0d2b38; --border: rgba(52, 211, 153, 0.4); --cyan: #34d399; }
-    body.region-stark { --bg1: #1f0a12; --bg2: #36111e; --border: rgba(251, 191, 36, 0.45); --cyan: #fbbf24; }
-    body.region-monarch { --bg1: #160929; --bg2: #28104a; --border: rgba(244, 114, 182, 0.45); --cyan: #f472b6; }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; color: var(--text); background: radial-gradient(circle at top, var(--bg2), var(--bg1) 70%); min-height: 100vh; }
-    .hud {
-      position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; justify-content: space-between;
-      align-items: center; gap: 10px; padding: 12px 18px; background: rgba(9, 13, 36, 0.94);
-      backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
-    }
-    .rank-title { font-size: 1.05rem; font-weight: 900; color: var(--cyan); letter-spacing: 0.5px; }
-    .sub-info { font-size: 0.78rem; color: var(--muted); }
-    .pills { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .pill { background: rgba(30, 41, 82, 0.9); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .pill.gold { color: var(--gold); border-color: rgba(251, 191, 36, 0.5); }
-    .pill.green { color: var(--green); border-color: rgba(52, 211, 153, 0.5); }
-    .btn {
-      background: #1e293b; color: var(--text); border: 1px solid #334155; padding: 8px 13px;
-      border-radius: 10px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: 0.15s;
-    }
-    .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--cyan); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cyan { background: linear-gradient(135deg, #0ea5e9, #38bdf8); color: #04101f; border: none; }
-    .btn-gold { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #1c1002; border: none; }
-    .btn-green { background: linear-gradient(135deg, #10b981, #34d399); color: #032016; border: none; }
-    .btn-red { background: linear-gradient(135deg, #e11d48, #fb7185); color: #fff; border: none; }
-    .wrap { max-width: 1220px; margin: 0 auto; padding: 14px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 15px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.35);
-    }
-    .cd-hero {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(56, 189, 248, 0.12));
-      border: 1px solid rgba(251, 191, 36, 0.5);
-    }
-    .cd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .cd-box { background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
-    .cd-box .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; font-weight: 800; }
-    .cd-box .val { font-size: 1.15rem; font-weight: 900; color: var(--cyan); margin: 3px 0; }
-    .main-grid { display: grid; grid-template-columns: 270px 1fr; gap: 14px; align-items: start; }
-    @media (max-width: 860px) { .main-grid { grid-template-columns: 1fr; } }
-    .crest-orb {
-      width: 78px; height: 78px; margin: 0 auto 10px; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; font-size: 1.8rem; font-weight: 900; color: #04101f;
-      background: radial-gradient(circle, #fef08a, #f59e0b); box-shadow: 0 0 24px rgba(251, 191, 36, 0.5);
-    }
-    .eq-row { display: flex; justify-content: space-between; font-size: 0.8rem; padding: 6px 0; border-bottom: 1px solid rgba(148,163,184,0.15); }
-    .stat-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
-    .stat-mini { background: rgba(15, 23, 42, 0.8); padding: 7px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.18); text-align: center; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { background: rgba(15, 23, 42, 0.85); color: var(--muted); border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer; }
-    .tab-btn.active { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
-    .section { display: none; }
-    .section.active { display: block; }
-    .q-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 11px; }
-    .q-item { background: rgba(15, 23, 42, 0.88); border: 1px solid #334155; border-radius: 13px; padding: 12px; }
-    .q-item.overdrive { border-color: var(--gold); box-shadow: 0 0 14px rgba(251, 191, 36, 0.25); }
-    .cat-pill { font-size: 0.68rem; font-weight: 900; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
-    .tag-Mind { background: rgba(56,189,248,0.2); color: #38bdf8; }
-    .tag-Body { background: rgba(52,211,153,0.2); color: #34d399; }
-    .tag-Discipline { background: rgba(251,191,36,0.2); color: #fbbf24; }
-    .tag-Skill { background: rgba(244,114,182,0.2); color: #f472b6; }
-    .prog-track { height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 8px 0; }
-    .prog-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.2s; }
-    .blocks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-    .blk { background: #1e293b; color: var(--muted); border: 1px solid #334155; padding: 5px 8px; border-radius: 7px; font-size: 0.74rem; font-weight: 800; cursor: pointer; }
-    .blk.on { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
-    .blk.bonus.on { background: var(--gold); color: #1c1002; border-color: var(--gold); }
-    .inp, select { background: #0f172a; color: var(--text); border: 1px solid #334155; padding: 8px 10px; border-radius: 9px; font-size: 0.84rem; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-head { text-align: center; font-size: 0.74rem; font-weight: 800; color: var(--muted); padding: 4px; }
-    .cal-cell { min-height: 62px; background: rgba(15,23,42,0.85); border: 1px solid #334155; border-radius: 10px; padding: 6px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
-    .cal-cell.selected { border: 2px solid var(--cyan); }
-    .cal-cell.win { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.5); }
-    .cal-cell.over { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.6); }
-    .cal-cell.miss { background: rgba(225, 29, 72, 0.16); border-color: rgba(251, 113, 133, 0.5); }
-    .cal-cell.future { opacity: 0.45; cursor: default; }
-    .modal { position: fixed; inset: 0; background: rgba(4, 7, 20, 0.88); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
-    .modal-box { background: #0f172a; border: 1px solid var(--cyan); border-radius: 16px; max-width: 540px; width: 100%; padding: 18px; max-height: 92vh; overflow-y: auto; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFE GAME // SYSTEM ARCHITECT</title>
+<style>
+  :root {
+    --bg: #060913;
+    --panel: rgba(15, 23, 42, 0.88);
+    --card: rgba(30, 41, 59, 0.72);
+    --border: rgba(56, 189, 248, 0.28);
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --green: #34d399;
+    --red: #f87171;
+    --pink: #f472b6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: radial-gradient(circle at top, #0f172a 0%, #050811 75%); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+  .hud-bar { position: sticky; top: 0; z-index: 50; background: rgba(6, 9, 19, 0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .rank-badge { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04101f; font-weight: 900; padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; letter-spacing: 0.5px; }
+  .xp-wrap { width: 150px; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.3s; }
+  .pill { background: var(--card); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; }
+  .btn { border: none; border-radius: 8px; padding: 8px 13px; font-weight: 800; font-size: 0.8rem; cursor: pointer; transition: 0.15s; color: #04101f; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-cyan { background: var(--cyan); }
+  .btn-gold { background: var(--gold); }
+  .btn-green { background: var(--green); }
+  .btn-red { background: var(--red); color: #fff; }
+  .container { max-width: 1240px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
+  @media (max-width: 880px) { .container { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+  .boss-banner { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,27,75,0.9)); border: 1px solid rgba(251,191,36,0.4); border-radius: 16px; padding: 14px 18px; }
+  .exam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 12px; }
+  .exam-box { background: rgba(15,23,42,0.8); border: 1px solid rgba(148,163,184,0.22); border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; }
+  .exam-box input { width: 100%; background: #0f172a; border: 1px solid #334155; color: var(--text); border-radius: 6px; padding: 4px 6px; margin-top: 4px; font-size: 0.76rem; }
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 7px 12px; border-radius: 9px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+  .tab-btn.active { background: var(--cyan); color: #04101f; border-color: var(--cyan); }
+  .section { display: none; }
+  .section.active { display: block; }
+  .q-item { background: var(--card); border: 1px solid rgba(148,163,184,0.2); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .q-item.done { border-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+  .q-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .q-controls { display: flex; align-items: center; gap: 6px; }
+  .cat-pill { font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; }
+  .tag-Mind { background: rgba(56,189,248,0.2); color: var(--cyan); }
+  .tag-Body { background: rgba(52,211,153,0.2); color: var(--green); }
+  .tag-Discipline { background: rgba(251,191,36,0.2); color: var(--gold); }
+  .tag-Skill { background: rgba(244,114,182,0.2); color: var(--pink); }
+  .sub-info { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+  input, select { background: #0f172a; border: 1px solid #334155; color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+  .cal-head { text-align: center; font-size: 0.75rem; font-weight: 800; color: var(--cyan); }
+  .cal-cell { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 6px; min-height: 54px; cursor: pointer; }
+  .cal-cell.selected { border-color: var(--cyan); box-shadow: 0 0 10px rgba(56,189,248,0.35); }
+  .cal-cell.win { border-color: var(--green); background: rgba(52,211,153,0.12); }
+  .cal-cell.over { border-color: var(--gold); background: rgba(251,191,36,0.15); }
+  .cal-cell.miss { border-color: var(--red); background: rgba(248,113,113,0.12); }
+  .cal-cell.future { opacity: 0.45; cursor: default; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+  .modal-box { background: #0f172a; border: 1px solid var(--cyan); border-radius: 16px; padding: 18px; max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; }
+</style>
 </head>
 <body>
-  <div class="hud">
-    <div>
-      <div class="rank-title" id="hudRank">LV 17.50 // F-Rank Trainee</div>
-      <div class="sub-info" id="hudAgeMeta">Initializing System...</div>
-      <div class="sub-info" id="hudSync" style="color:var(--gold);">Syncing...</div>
+
+<div class="hud-bar">
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <span class="rank-badge" id="hudRank">E-Rank Novice</span>
+    <strong id="hudLevel" style="color:var(--cyan);">Lv.1</strong>
+    <div class="xp-wrap"><div class="xp-fill" id="hudXpFill"></div></div>
+    <span class="sub-info" id="hudXpText">0 / 500 XP</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <span class="pill" style="color:var(--gold);" id="hudGold">100 G</span>
+    <span class="pill" style="color:var(--green);" id="daySummaryBadge">0% Done (+0 XP)</span>
+    <span class="pill" id="hudSprintDay">Pre-Sprint</span>
+    <select id="regionSelect" onchange="changeRegion(this.value)">
+      <option>All Regions</option>
+      <option>Dojo Arena</option>
+      <option>Exam Citadel</option>
+      <option>Builder Forge</option>
+    </select>
+    <span class="pill" id="syncStatusPill" style="color:var(--cyan);">Local Mode</span>
+    <button class="btn btn-cyan" onclick="syncWithGist(true)">Sync</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="boss-banner">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div>
+        <span class="cat-pill tag-Discipline">ACTIVE BOSS ARC // DEC 25, 2026 – JUN 25, 2027</span>
+        <h2 style="margin-top:4px; font-size:1.15rem;">Shito-Ryu Black Belt &amp; 2nd PU / JEE Countdown</h2>
+      </div>
+      <div style="font-size:1.35rem; font-weight:900; color:var(--gold);" id="bossCountdownText">--d --h --m</div>
     </div>
-    <div class="pills">
-      <span class="pill" id="pillQuota">XP: 0 / 50</span>
-      <span class="pill gold" id="pillGold">100 G</span>
-      <span class="pill green" id="pillCompletion">Done: 0%</span>
-      <select id="regionSelect" onchange="changeRegion(this.value)" title="Visual Aura">
-        <option value="auto">World: Auto Season</option>
-        <option value="dojo">Dojo Dawn (Cyan)</option>
-        <option value="gravity">Gravity Chamber (Emerald)</option>
-        <option value="stark">Stark Forge (Gold)</option>
-        <option value="monarch">Shadow Monarch (Violet)</option>
+    <div class="exam-grid">
+      <div class="exam-box"><strong style="color:var(--gold);">SHITO-RYU BLACK BELT</strong><div class="sub-info">Jan 16–17, 2027</div></div>
+      <div class="exam-box"><strong style="color:var(--cyan);">1ST PREPARATORY EXAM</strong><input type="date" id="exPrep1" value="2027-01-04" onchange="updateBossCountdown()"></div>
+      <div class="exam-box"><strong style="color:var(--cyan);">PRACTICAL LAB EXAM</strong><input type="date" id="exPrac" onchange="updateBossCountdown()"></div>
+      <div class="exam-box"><strong style="color:var(--cyan);">2ND PREPARATORY EXAM</strong><input type="date" id="exPrep2" onchange="updateBossCountdown()"></div>
+      <div class="exam-box"><strong style="color:var(--pink);">JEE MAIN SESSION 1</strong><input type="date" id="exJee" onchange="updateBossCountdown()"></div>
+      <div class="exam-box"><strong style="color:var(--green);">18TH BIRTHDAY FINALE</strong><div class="sub-info">June 25, 2027 (Day 182)</div></div>
+    </div>
+  </div>
+  <div class="panel" style="align-self:start;">
+    <div style="text-align:center;">
+      <svg width="160" height="190" viewBox="0 0 160 190">
+        <circle id="avatarAura" cx="80" cy="95" r="72" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 6" opacity="0.2" />
+        <circle cx="80" cy="44" r="20" fill="#fde68a" />
+        <path d="M60 38 Q80 18 100 38" fill="#0f172a" />
+        <rect x="61" y="34" width="38" height="5" rx="2" fill="#ef4444" />
+        <path id="avatarOutfitColor" d="M48 72 L112 72 L120 132 L40 132 Z" fill="#f8fafc" stroke="#334155" stroke-width="2" />
+        <rect id="avatarBeltColor" x="45" y="106" width="70" height="9" rx="3" fill="#78350f" />
+        <rect x="52" y="132" width="22" height="44" rx="5" fill="#1e293b" />
+        <rect x="86" y="132" width="22" height="44" rx="5" fill="#1e293b" />
+      </svg>
+      <div style="font-weight:900; color:var(--cyan); font-size:0.95rem;" id="charStateTitle">TRAINING STANCE</div>
+      <div class="sub-info" id="charGearText">Gear: White Karate Gi | Empty Hands | Senior Brown Belt</div>
+    </div>
+
+    <div class="q-item" style="margin-top:12px;">
+      <div style="font-size:0.78rem; font-weight:800; color:var(--gold);" id="tomorrowBanner">Tomorrow's Lock: Wake @ 04:45 — Focus: Electronics / Physics</div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <input type="time" id="wakeTimeInput" value="04:45" style="width:105px;">
+        <input type="text" id="tomorrowSubjectInput" placeholder="Tomorrow focus..." style="flex:1;">
+      </div>
+      <button class="btn btn-gold" style="width:100%; margin-top:8px;" onclick="saveTomorrowPlan()">Lock Tomorrow Plan</button>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-top:10px;">
+      <button class="btn btn-pink" style="flex:1; background:var(--pink);" onclick="openJournalModal()">9:16 Story Card</button>
+      <button class="btn btn-green" style="flex:1;" onclick="finalizeDay()">Finalize Day</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button class="btn btn-cyan" style="padding:5px 9px;" onclick="shiftDate(-1)">◀</button>
+        <strong id="viewDateLabel" style="font-size:0.92rem;">Today</strong>
+        <button class="btn btn-cyan" style="padding:5px 9px;" onclick="shiftDate(1)">▶</button>
+        <button class="btn btn-gold" style="padding:5px 9px;" onclick="goToday()">Today</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="sub-info">Screen Time: <b id="screenTimeVal" style="color:var(--pink);">0 / 90 mins</b></span>
+        <button class="btn btn-red" style="padding:5px 9px;" onclick="addScreenTime(15)">+15m Screen</button>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="openTab('quests', this)">Quests</button>
+      <button class="tab-btn" onclick="openTab('physique', this)">15-Day Physique</button>
+      <button class="tab-btn" onclick="openTab('calendar', this)">Calendar</button>
+      <button class="tab-btn" onclick="openTab('status', this)">Status Radar</button>
+      <button class="tab-btn" onclick="openTab('armory', this)">Armory &amp; Gear</button>
+      <button class="tab-btn" onclick="openTab('bosses', this)">Bosses &amp; Chests</button>
+      <button class="tab-btn" onclick="openTab('shop', this)">Reward Shop</button>
+      <button class="tab-btn" onclick="openTab('treasury', this)">Treasury ₹</button>
+      <button class="tab-btn" onclick="openTab('ai', this)">AI Master &amp; PA</button>
+      <button class="tab-btn" onclick="openTab('settings', this)">Settings &amp; Sync</button>
+    </div>
+
+    <div id="tab-quests" class="section active">
+      <div id="questList"></div>
+    </div>
+
+    <div id="tab-physique" class="section">
+      <div class="q-item">
+        <strong style="color:var(--cyan);">15-Day Milestone Physique Log (+150 XP / +75 G)</strong>
+        <div class="grid-2" style="margin-top:8px;">
+          <select id="cpSelect">
+            <option>Day 15 Check-In (Jan 9, 2027)</option>
+            <option>Day 30 Check-In (Jan 24, 2027)</option>
+            <option>Day 45 Check-In (Feb 8, 2027)</option>
+            <option>Day 60 Check-In (Feb 23, 2027)</option>
+            <option>Day 75 Check-In (Mar 10, 2027)</option>
+            <option>Day 90 Check-In (Mar 25, 2027)</option>
+            <option>Day 105 Check-In (Apr 9, 2027)</option>
+            <option>Day 120 Check-In (Apr 24, 2027)</option>
+            <option>Day 135 Check-In (May 9, 2027)</option>
+            <option>Day 150 Check-In (May 24, 2027)</option>
+            <option>Day 165 Check-In (Jun 8, 2027)</option>
+            <option>Day 180 Finale (Jun 23, 2027)</option>
+          </select>
+          <input type="number" step="0.1" id="pWeight" placeholder="Weight (kg) e.g. 54.5">
+          <input type="number" step="0.1" id="pShoulders" placeholder="Shoulders (in) e.g. 14.0">
+          <input type="number" step="0.1" id="pChest" placeholder="Chest (in) e.g. 31.5">
+          <input type="number" step="0.1" id="pTorso" placeholder="Torso (in) e.g. 19.5">
+          <input type="number" step="0.1" id="pWaist" placeholder="Waist (in) e.g. 28.0">
+        </div>
+        <button class="btn btn-green" style="margin-top:10px; width:100%;" onclick="savePhysiqueLog()">Save 15-Day Checkpoint</button>
+      </div>
+      <div id="physiqueList"></div>
+    </div>
+
+    <div id="tab-calendar" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn btn-cyan" onclick="shiftCalMonth(-1)">◀</button>
+          <strong id="calMonthTitle">December 2026</strong>
+          <button class="btn btn-cyan" onclick="shiftCalMonth(1)">▶</button>
+          <button class="btn btn-gold" onclick="resetCalMonth()">Current</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <input type="text" id="calEventTitle" placeholder="Exam / Boss title">
+          <input type="date" id="calEventDate">
+          <select id="calEventType"><option value="boss">Boss</option><option value="checkpoint">Checkpoint</option></select>
+          <button class="btn btn-green" onclick="addCalendarDeadline()">Add</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calendarGrid"></div>
+      <h4 style="margin:14px 0 8px; color:var(--gold);">Locked Milestones &amp; Boss Deadlines</h4>
+      <div id="calDeadlinesList"></div>
+    </div>
+
+    <div id="tab-status" class="section">
+      <div class="grid-2">
+        <div class="q-item" style="text-align:center;">
+          <strong style="color:var(--cyan);">6-Attribute Monarch Radar</strong>
+          <svg id="radarSvg" width="360" height="310" viewBox="0 0 360 310" style="max-width:100%;"></svg>
+        </div>
+        <div class="q-item">
+          <strong style="color:var(--gold);">Attribute Breakdown</strong>
+          <div id="attributeBars" style="margin-top:10px; font-size:0.88rem;"></div>
+        </div>
+      </div>
+      <div class="q-item">
+        <strong style="color:var(--green);">15-Day Consistency Graph</strong>
+        <svg id="consistencySvg" width="600" height="245" viewBox="0 0 600 245" style="width:100%; margin-top:8px;"></svg>
+      </div>
+    </div>
+
+    <div id="tab-armory" class="section">
+      <div class="q-item" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="irlItemName" placeholder="Real-life gear name (e.g., 5kg Weighted Vest)" style="flex:1;">
+        <select id="irlItemSlot"><option value="outfit">Outfit</option><option value="weapon">Weapon</option><option value="accessory">Belt / Accessory</option></select>
+        <input type="color" id="irlItemColor" value="#38bdf8" style="width:48px; height:36px; padding:2px;">
+        <button class="btn btn-green" onclick="addRealLifeGear()">Register IRL Gear</button>
+      </div>
+      <div class="grid-2" id="armoryGrid"></div>
+    </div>
+
+    <div id="tab-bosses" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:var(--gold);">Milestone Chests &amp; Boss Encounters</strong>
+        <button class="btn btn-gold" onclick="addMilestonePrompt()">+ Add Custom Boss</button>
+      </div>
+      <div class="grid-2" id="chestsGrid"></div>
+      <h4 style="margin:12px 0 8px; color:var(--cyan);">Active Boss Battles</h4>
+      <div class="grid-2" id="milestonesGrid"></div>
+    </div>
+
+    <div id="tab-shop" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:var(--gold);">Real-Life Gold Reward Shop</strong>
+        <button class="btn btn-gold" onclick="addRewardPrompt()">+ Add Custom Reward</button>
+      </div>
+      <div class="grid-2" id="shopGrid"></div>
+    </div>
+
+    <div id="tab-treasury" class="section">
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="q-item">
+          <div class="sub-info">TOTAL NET TREASURY</div>
+          <div style="font-size:1.45rem; font-weight:900; color:var(--gold);" id="finTotalBal">₹0</div>
+          <div class="sub-info" id="finCondition">Status: Stable</div>
+          <button class="btn btn-cyan" style="margin-top:8px;" onclick="setStartingBalances()">Set Starting Cash / Online</button>
+        </div>
+        <div class="q-item">
+          <div class="sub-info">CASH vs ONLINE / UPI</div>
+          <div style="margin-top:4px;">Cash: <b id="finCashBal" style="color:var(--green);">₹0</b> | Online: <b id="finOnlineBal" style="color:var(--cyan);">₹0</b></div>
+          <div class="sub-info" style="margin-top:6px;">This Month Spent: <b id="finMonthSpent" style="color:var(--red);">₹0</b> | Received: <span id="finMonthIn">₹0</span></div>
+        </div>
+      </div>
+      <div class="q-item">
+        <div class="grid-2">
+          <select id="finType">
+            <option value="expense">Expense (-)</option>
+            <option value="income">Income (+)</option>
+            <option value="cash_to_online">Deposit Cash → Online</option>
+            <option value="online_to_cash">Withdraw Online → Cash</option>
+          </select>
+          <select id="finMode"><option value="online">Online / UPI</option><option value="cash">Cash</option></select>
+          <input type="number" id="finAmount" placeholder="Amount in ₹">
+          <input type="date" id="finDate">
+          <select id="finCat"><option>Food / Snacks</option><option>Transit / BMTC</option><option>Study / Books</option><option>Training / Gear</option><option>Allowance / Income</option><option>Other</option></select>
+          <input type="text" id="finPerson" placeholder="Paid to / Received from">
+          <input type="text" id="finNote" placeholder="Note (e.g., Ragi & Raisins)">
+          <input type="file" id="finReceiptInput" accept="image/*">
+        </div>
+        <button class="btn btn-green" style="margin-top:10px; width:100%;" onclick="addFinanceTx()">Record Transaction</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="color:var(--cyan);">Ledger History</strong>
+        <select id="finFilterMode" onchange="renderTreasury()"><option value="all">All Modes</option><option value="online">Online Only</option><option value="cash">Cash Only</option></select>
+      </div>
+      <div id="finLedgerList"></div>
+    </div>
+
+    <div id="tab-ai" class="section">
+      <div id="aiChatBox" style="height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; background:#090d1a; border:1px solid var(--border); border-radius:12px; margin-bottom:8px;"></div>
+      <div id="aiFilePreview" style="display:none; background:#1e293b; padding:6px 10px; border-radius:8px; font-size:0.78rem; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <label class="btn btn-gold" style="display:inline-flex; align-items:center; cursor:pointer;">
+          📎 File<input type="file" id="aiFileInput" style="display:none;" onchange="handleAiFileSelect(event)">
+        </label>
+        <input type="text" id="aiPromptInput" placeholder="Ask Electronics/PCM, log expenses, add quests, or create file..." style="flex:1; min-width:180px;" onkeydown="if(event.key==='Enter') sendAiMessage()">
+        <button class="btn btn-cyan" id="aiSendBtn" onclick="sendAiMessage()">Send</button>
+        <button class="btn btn-red" onclick="clearAiChat()">Clear</button>
+      </div>
+    </div>
+    <div id="tab-settings" class="section">
+      <div class="q-item">
+        <strong style="color:var(--cyan);">Cross-Device Cloud Sync &amp; Smart AI Key</strong>
+        <div class="grid-2" style="margin-top:8px;">
+          <input type="text" id="gistIdInput" placeholder="Secret GitHub Gist ID">
+          <input type="password" id="githubTokenInput" placeholder="GitHub Token (gist scope only)">
+          <input type="password" id="aiApiKeyInput" placeholder="Gemini (AIza...) or Groq (gsk_...) Key">
+          <input type="number" id="screenCapInput" placeholder="Screen Time Cap (mins)">
+          <input type="number" id="overloadInput" placeholder="Weekly Overload %">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button class="btn btn-cyan" onclick="saveSyncSettings()">Save Settings &amp; Sync</button>
+          <button class="btn btn-gold" onclick="downloadBackup()">Download JSON Backup</button>
+          <button class="btn btn-red" onclick="resetAllMemory()">Reset Progress</button>
+        </div>
+      </div>
+
+      <div class="q-item">
+        <strong style="color:var(--green);">Active Modules &amp; Water Measure</strong>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin:8px 0; font-size:0.84rem;">
+          <label><input type="checkbox" id="modStudy" checked onchange="state.modules.study=this.checked; saveState();"> Study Quests</label>
+          <label><input type="checkbox" id="modWorkout" checked onchange="state.modules.workout=this.checked; saveState();"> Karate &amp; Workout</label>
+          <label><input type="checkbox" id="modNutrition" checked onchange="state.modules.nutrition=this.checked; saveState();"> Nutrition Stack</label>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="sub-info">Water Step:</span>
+          <button class="btn btn-cyan" style="padding:5px 10px;" onclick="setWaterMeasure(250)">250ml</button>
+          <button class="btn btn-cyan" style="padding:5px 10px;" onclick="setWaterMeasure(500)">500ml</button>
+          <button class="btn btn-cyan" style="padding:5px 10px;" onclick="setWaterMeasure(1000)">1L</button>
+        </div>
+      </div>
+
+      <div class="q-item">
+        <strong style="color:var(--gold);">Custom Daily Quests Manager</strong>
+        <div class="grid-2" style="margin-top:8px;">
+          <input type="text" id="newQTitle" placeholder="Quest Title">
+          <select id="newQCat"><option>Mind</option><option>Body</option><option>Discipline</option><option>Skill</option></select>
+          <select id="newQType"><option value="counter">Counter (+step)</option><option value="check">Single Check</option></select>
+          <input type="number" id="newQTarget" placeholder="Target (e.g. 60)">
+          <input type="number" id="newQStep" placeholder="Step (e.g. 30)">
+          <input type="text" id="newQUnit" placeholder="Unit (mins, ml, done)">
+        </div>
+        <button class="btn btn-green" style="margin-top:8px; width:100%;" onclick="addQuest()">Add Quest</button>
+        <div id="manageQuestsList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="journalModal" class="modal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong style="color:var(--pink);">9:16 Instagram Story Chronicle</strong>
+      <button class="btn btn-red" style="padding:4px 9px;" onclick="closeJournalModal()">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <select id="storyEdition" onchange="saveJournalAndRenderCard()">
+        <option value="daily">Daily System Log (Cyan/Indigo)</option>
+        <option value="milestone">15-Day Milestone Edition (Gold)</option>
       </select>
-      <button class="btn btn-cyan" onclick="manualSync()">Sync</button>
+      <input type="text" id="jWin" placeholder="Biggest Win Today" oninput="saveJournalAndRenderCard()">
+      <input type="text" id="jLeak" placeholder="Discipline Note / Leak Fixed" oninput="saveJournalAndRenderCard()">
+      <input type="text" id="jNext" placeholder="Tomorrow's Main Mission" oninput="saveJournalAndRenderCard()">
+      <canvas id="storyCanvas" width="1080" height="1920" style="width:100%; max-height:360px; object-fit:contain; border:1px solid var(--border); border-radius:10px; background:#090d24;"></canvas>
+      <button class="btn btn-gold" onclick="downloadStoryCard()">Download 9:16 PNG Story Card</button>
     </div>
   </div>
+</div>
 
-  <div class="wrap">
-    <div class="card cd-hero">
-      <div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span class="cat-pill tag-Discipline" id="chapterBadge">CHAPTER 1: AWAKENING ARC (17.5 -> 18.0)</span>
-          <button class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="editPrimaryBoss()">Edit Boss / Chapter</button>
-        </div>
-        <h2 id="primaryBossTitle" style="margin:6px 0 0; color:var(--gold); font-size:1.25rem;">2nd PU Board Exams Countdown</h2>
-      </div>
-      <div id="cdBoardsHero" style="font-size:1.85rem; font-weight:900; color:var(--cyan);">--d --h --m</div>
+<div id="proofModal" class="modal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="proofModalTitle" style="color:var(--cyan);">Receipt Proof</strong>
+      <button class="btn btn-red" style="padding:4px 9px;" onclick="document.getElementById('proofModal').style.display='none'">✕</button>
     </div>
-
-    <div class="cd-grid">
-      <div class="cd-box"><div class="lbl">1st Preparatory Exam</div><div class="val" id="cdPrep1">--</div><div class="sub-info">Jan 4, 2027</div></div>
-      <div class="cd-box"><div class="lbl">Shito-Ryu Black Belt</div><div class="val" id="cdKarate">--</div><div class="sub-info">Jan 16–17, 2027</div></div>
-      <div class="cd-box"><div class="lbl">Chapter 1: Level 18</div><div class="val" id="cdBday">--</div><div class="sub-info">June 25, 2027</div></div>
-      <div class="cd-box"><div class="lbl">Practical Lab Exam</div><div class="val" id="cdLab">Date TBD</div><input type="date" id="inLab" class="inp" style="width:100%; margin-top:4px; padding:4px;" onchange="setExamDate('lab', this.value)"></div>
-      <div class="cd-box"><div class="lbl">2nd Preparatory Exam</div><div class="val" id="cdPrep2">Date TBD</div><input type="date" id="inPrep2" class="inp" style="width:100%; margin-top:4px; padding:4px;" onchange="setExamDate('prep2', this.value)"></div>
-      <div class="cd-box"><div class="lbl">JEE Main Session</div><div class="val" id="cdJee">Date TBD</div><input type="date" id="inJee" class="inp" style="width:100%; margin-top:4px; padding:4px;" onchange="setExamDate('jee', this.value)"></div>
-    </div>
-
-    <div id="checkpointBanner" class="card" style="display:none; border-color:var(--gold); background:rgba(245,158,11,0.16);">
-      <strong style="color:var(--gold);">★ 15-DAY CHECKPOINT REACHED!</strong> Log your physique metrics in the <b>15-Day Physique</b> tab and claim your milestone chest!
-    </div>
-
-    <div id="penaltyBar" class="card" style="display:none; border-color:var(--red); background:rgba(225,29,72,0.16); justify-content:space-between; align-items:center; gap:10px;">
-      <strong id="penaltyMsg" style="color:var(--red);">ACTIVE PENALTY</strong>
-      <button class="btn btn-red" onclick="servePenalty()">Mark Penalty Completed</button>
-    </div>
-
-    <div class="main-grid">
-      <div class="card" style="text-align:center;">
-        <div class="crest-orb" id="crestOrb">F</div>
-        <div id="crestRankName" style="font-weight:900; font-size:1.05rem; color:var(--gold);">F-Rank Trainee</div>
-        <div id="crestSub" class="sub-info" style="margin-bottom:12px;">AWAKENING HUNTER</div>
-        <div style="text-align:left; font-size:0.74rem; font-weight:900; color:var(--cyan); margin-bottom:4px;">EQUIPPED LOADOUT</div>
-        <div class="eq-row"><span class="sub-info">Outfit</span><b id="eqOutfitName">Classic White Gi</b></div>
-        <div class="eq-row"><span class="sub-info">Weapon</span><b id="eqWeaponName">Unarmed</b></div>
-        <div class="eq-row"><span class="sub-info">Accessory</span><b id="eqAccName">None</b></div>
-        <div class="stat-mini-grid">
-          <div class="stat-mini"><div class="sub-info">Body Stage</div><b id="statPhysique" style="font-size:0.78rem; color:var(--green);">Lean Warrior</b></div>
-          <div class="stat-mini"><div class="sub-info">Belt Rank</div><b id="statBelt" style="font-size:0.78rem; color:var(--gold);">Brown Belt</b></div>
-          <div class="stat-mini"><div class="sub-info">Difficulty</div><b id="statScale" style="font-size:0.78rem; color:var(--cyan);">1.00x</b></div>
-          <div class="stat-mini"><div class="sub-info">Saved Days</div><b id="statVault" style="font-size:0.78rem; color:var(--pink);">0 Days</b></div>
-        </div>
-      </div>
-
-      <div>
-        <div class="tabs">
-          <button class="tab-btn active" onclick="openTab('quests', this)">Quests</button>
-          <button class="tab-btn" onclick="openTab('physique', this)">15-Day Physique</button>
-          <button class="tab-btn" onclick="openTab('calendar', this)">Calendar</button>
-          <button class="tab-btn" onclick="openTab('status', this)">Status Radar</button>
-          <button class="tab-btn" onclick="openTab('armory', this)">Armory &amp; Gear</button>
-          <button class="tab-btn" onclick="openTab('bosses', this)">Bosses &amp; Chests</button>
-          <button class="tab-btn" onclick="openTab('shop', this)">Reward Shop</button>
-          <button class="tab-btn" onclick="openTab('treasury', this)">Treasury ₹</button>
-          <button class="tab-btn" onclick="openTab('ai', this)" style="border-color:var(--cyan); color:var(--cyan);">AI Master &amp; PA</button>
-          <button class="tab-btn" onclick="openTab('settings', this)">Settings &amp; Sync</button>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button class="btn" onclick="shiftDate(-1)">&lt;</button>
-            <strong id="dateLabel" style="padding:0 8px; color:var(--cyan);">Today</strong>
-            <button class="btn" id="nextDayBtn" onclick="shiftDate(1)">&gt;</button>
-            <button class="btn btn-cyan" onclick="goToday()">Today</button>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn" id="occasionBtn" onclick="useOccasionPass()">Special Occasion Pass (3 left)</button>
-            <button class="btn btn-gold" onclick="openJournalModal()">Daily Story Card</button>
-          </div>
-        </div>
-        <!-- TAB 1: QUESTS -->
-        <div id="tab-quests" class="section active">
-          <div id="dayLockBanner" class="card" style="display:none; border-color:var(--green); background:rgba(16,185,129,0.14);">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <strong id="dayLockBannerText" style="color:var(--green);">LOCKED RECORD</strong>
-              <button class="btn btn-red" onclick="unlockDay()">Unlock &amp; Edit Day</button>
-            </div>
-          </div>
-          <div class="card">
-            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
-              <div>
-                <strong style="color:var(--gold);">Tomorrow Morning Lock:</strong>
-                <span id="tmrLockStatus" class="sub-info">Wake @ 04:30</span>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <input type="time" id="tmrWakeInput" class="inp" value="04:30">
-                <input type="text" id="tmrSubjectInput" class="inp" placeholder="Morning Study Subject">
-                <button class="btn btn-cyan" onclick="lockTomorrowPlan()">Lock Plan</button>
-              </div>
-            </div>
-          </div>
-          <div class="q-grid" id="questGrid"></div>
-          <div class="card" style="margin-top:14px;">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-              <div>
-                <strong style="color:var(--cyan);">Distraction Screen Time &amp; End-of-Day Seal</strong>
-                <div id="screenStatusMsg" class="sub-info">Log distraction screen minutes before locking.</div>
-              </div>
-              <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-                <input type="number" id="screenTimeInput" class="inp" style="width:110px;" placeholder="Mins (e.g. 45)">
-                <button class="btn" id="saveScreenBtn" onclick="logScreenTime()">Save Mins</button>
-                <button class="btn btn-green" id="finalizeDayBtn" onclick="finalizeDay()">Finish &amp; Lock Day</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: PHYSIQUE -->
-        <div id="tab-physique" class="section">
-          <div class="card">
-            <h3 style="margin-top:0; color:var(--green);">15-Day Physique Checkpoint Logger (Height: 162 cm)</h3>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:10px;">
-              <select id="cpSelect" class="inp">
-                <option>Day 15 Checkpoint</option><option>Day 30 Checkpoint</option><option>Day 45 Checkpoint</option>
-                <option>Day 60 Checkpoint</option><option>Day 75 Checkpoint</option><option>Day 90 Checkpoint</option>
-                <option>Day 120 Checkpoint</option><option>Day 150 Checkpoint</option><option>Day 180 Final</option>
-              </select>
-              <input type="number" step="0.1" id="pWeight" class="inp" placeholder="Weight (kg)">
-              <input type="number" step="0.1" id="pShoulders" class="inp" placeholder="Shoulders (in)">
-              <input type="number" step="0.1" id="pChest" class="inp" placeholder="Chest (in)">
-              <input type="number" step="0.1" id="pTorso" class="inp" placeholder="Torso (in)">
-              <input type="number" step="0.1" id="pWaist" class="inp" placeholder="Waist (in)">
-            </div>
-            <button class="btn btn-green" onclick="savePhysiqueLog()">Save Checkpoint Log</button>
-          </div>
-          <div class="q-grid" id="physiqueList"></div>
-        </div>
-
-        <!-- TAB 3: CALENDAR -->
-        <div id="tab-calendar" class="section">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <button class="btn" onclick="shiftCalMonth(-1)">&lt; Prev</button>
-              <strong id="calMonthTitle" style="color:var(--cyan);">Month Year</strong>
-              <div style="display:flex; gap:6px;">
-                <button class="btn" onclick="resetCalMonth()">Current</button>
-                <button class="btn" onclick="shiftCalMonth(1)">Next &gt;</button>
-              </div>
-            </div>
-            <div class="cal-grid" id="calendarGrid"></div>
-          </div>
-          <div class="card">
-            <strong style="color:var(--gold);">Add Exam / Milestone Deadline</strong>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-              <input type="text" id="calEventTitle" class="inp" placeholder="Event / Exam Title">
-              <input type="date" id="calEventDate" class="inp">
-              <select id="calEventType" class="inp"><option value="boss">Major Boss</option><option value="exam">Exam / Test</option></select>
-              <button class="btn btn-gold" onclick="addCalendarDeadline()">Add to Calendar</button>
-            </div>
-            <div class="q-grid" id="calDeadlinesList" style="margin-top:12px;"></div>
-          </div>
-        </div>
-
-        <!-- TAB 4: STATUS RADAR -->
-        <div id="tab-status" class="section">
-          <div class="q-grid">
-            <div class="card" style="text-align:center;">
-              <strong style="color:var(--cyan);">6-Attribute Hunter Radar</strong>
-              <svg id="radarSvg" viewBox="0 0 360 320" style="width:100%; max-width:340px;"></svg>
-              <div id="attributeBars" style="text-align:left; font-size:0.84rem;"></div>
-            </div>
-            <div class="card">
-              <strong style="color:var(--green);">Recent 15-Day Consistency Chart</strong>
-              <svg id="consistencySvg" viewBox="0 0 600 260" style="width:100%; margin-top:12px;"></svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 5: ARMORY -->
-        <div id="tab-armory" class="section">
-          <div class="card">
-            <strong style="color:var(--gold);">Add Real-Life Gear / Outfit to Inventory</strong>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-              <input type="text" id="irlItemName" class="inp" placeholder="Item Name (e.g. Black Gi)">
-              <select id="irlItemSlot" class="inp"><option value="outfit">Outfit</option><option value="weapon">Weapon</option><option value="accessory">Accessory</option></select>
-              <input type="color" id="irlItemColor" class="inp" value="#38bdf8" style="width:55px; padding:2px;">
-              <button class="btn btn-cyan" onclick="addRealLifeGear()">Add Gear</button>
-            </div>
-          </div>
-          <div class="q-grid" id="armoryGrid"></div>
-        </div>
-
-        <!-- TAB 6: BOSSES & CHESTS -->
-        <div id="tab-bosses" class="section">
-          <div class="q-grid" id="chestsGrid"></div>
-          <div class="card" style="margin-top:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="color:var(--gold);">Boss Raids &amp; Milestones</strong>
-              <button class="btn btn-gold" onclick="addMilestonePrompt()">+ New Boss</button>
-            </div>
-            <div class="q-grid" id="milestonesGrid" style="margin-top:10px;"></div>
-          </div>
-        </div>
-
-        <!-- TAB 7: REWARD SHOP -->
-        <div id="tab-shop" class="section">
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="color:var(--gold);">Spend Earned Gold on Real-Life Rewards</strong>
-            <button class="btn btn-gold" onclick="addRewardPrompt()">+ Custom Reward</button>
-          </div>
-          <div class="q-grid" id="shopGrid"></div>
-        </div>
-        <!-- TAB 8: TREASURY ₹ -->
-        <div id="tab-treasury" class="section">
-          <div class="cd-grid">
-            <div class="cd-box"><div class="lbl">Total Net Worth</div><div class="val" id="finTotalBal" style="color:var(--gold);">₹0</div><div class="sub-info" id="finCondition">Status: --</div></div>
-            <div class="cd-box"><div class="lbl">Cash in Hand</div><div class="val" id="finCashBal" style="color:var(--green);">₹0</div><div class="sub-info">Physical Wallet</div></div>
-            <div class="cd-box"><div class="lbl">Online / UPI / Bank</div><div class="val" id="finOnlineBal" style="color:var(--cyan);">₹0</div><div class="sub-info">Digital Balance</div></div>
-            <div class="cd-box"><div class="lbl">This Month Spent</div><div class="val" id="finMonthSpent" style="color:var(--red);">₹0</div><div class="sub-info" id="finMonthIn">Received: ₹0</div></div>
-          </div>
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <strong style="color:var(--cyan);">Log Transaction &amp; Payment Screenshot / Receipt</strong>
-              <button class="btn" onclick="setStartingBalances()">Edit Opening Cash/Online</button>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px;">
-              <select id="finType" class="inp">
-                <option value="expense">Expense (-₹)</option>
-                <option value="income">Income (+₹)</option>
-                <option value="cash_to_online">Cash → Online Deposit</option>
-                <option value="online_to_cash">Online → Cash ATM</option>
-              </select>
-              <select id="finMode" class="inp"><option value="online">Online / UPI</option><option value="cash">Cash</option></select>
-              <input type="number" id="finAmount" class="inp" placeholder="Amount (₹)">
-              <input type="date" id="finDate" class="inp">
-              <select id="finCat" class="inp">
-                <option>Food &amp; Snacks</option><option>Books &amp; Study</option><option>Karate &amp; Fitness</option>
-                <option>Travel &amp; Fuel</option><option>Allowance / Gift</option><option>Other</option>
-              </select>
-              <input type="text" id="finPerson" class="inp" placeholder="Paid to / Received from">
-              <input type="text" id="finNote" class="inp" placeholder="What was it for?">
-              <input type="file" id="finReceiptInput" accept="image/*" class="inp" title="Attach Payment Screenshot / Receipt">
-            </div>
-            <button class="btn btn-green" style="margin-top:10px;" onclick="addFinanceTx()">Record Entry</button>
-          </div>
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <strong style="color:var(--gold);">Transaction Ledger &amp; Proof Vault</strong>
-              <select id="finFilterMode" class="inp" onchange="renderTreasury()">
-                <option value="all">All Modes</option><option value="online">Online Only</option><option value="cash">Cash Only</option>
-              </select>
-            </div>
-            <div class="q-grid" id="finLedgerList"></div>
-          </div>
-        </div>
-
-        <!-- TAB 9: ALL-IN-ONE AI MASTER -->
-        <div id="tab-ai" class="section">
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <div>
-                <h3 style="color:var(--cyan); margin:0;">SYSTEM ARCHITECT // ALL-IN-ONE AI MASTER</h3>
-                <div class="sub-info">Unified PA, Electronics &amp; PCM Teacher, Dojo Coach &amp; Treasury Advisor — with File Reader &amp; Generator.</div>
-              </div>
-              <button class="btn btn-red" onclick="clearAiChat()">Clear Chat</button>
-            </div>
-            <div id="aiChatBox" style="height:360px; overflow-y:auto; background:rgba(8,12,30,0.85); border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:10px;"></div>
-            <div id="aiFilePreview" style="display:none; font-size:0.78rem; color:var(--gold); background:rgba(251,191,36,0.12); border:1px solid var(--gold); padding:6px 10px; border-radius:8px; margin-bottom:8px;"></div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <label class="btn btn-cyan" style="cursor:pointer; margin:0; padding:9px 12px;" title="Attach TXT, MD, CSV, JSON, Code, or Image">
-                📎 File
-                <input type="file" id="aiFileInput" style="display:none;" onchange="handleAiFileSelect(event)">
-              </label>
-              <input type="text" id="aiPromptInput" class="inp" style="flex:1; min-width:200px;" placeholder="Ask anything, upload a file to read, or type 'Create file notes.txt: ...'" onkeydown="if(event.key==='Enter') sendAiMessage()">
-              <button id="aiSendBtn" class="btn btn-gold" onclick="sendAiMessage()">Send</button>
-            </div>
-          </div>
-        </div>
-        <!-- TAB 10: SETTINGS & SYNC -->
-        <div id="tab-settings" class="section">
-          <div class="card">
-            <strong style="color:var(--cyan);">Cross-Device Cloud Sync &amp; Free Smart AI Key</strong>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin:10px 0;">
-              <input type="text" id="gistIdInput" class="inp" placeholder="GitHub Gist ID">
-              <input type="password" id="githubTokenInput" class="inp" placeholder="GitHub Personal Access Token">
-              <input type="password" id="aiApiKeyInput" class="inp" placeholder="Free AI Key (Gemini AIza/AQ or Groq gsk_)">
-              <input type="number" id="screenCapInput" class="inp" placeholder="Screen Cap Mins (90)">
-              <input type="number" id="overloadInput" class="inp" placeholder="Weekly Overload % (5)">
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-cyan" onclick="saveSyncSettings()">Save Settings &amp; Sync</button>
-              <button class="btn" onclick="downloadBackup()">Download JSON Backup</button>
-              <button class="btn btn-red" onclick="resetAllMemory()">Reset Progress</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <strong style="color:var(--gold);">Active Modules &amp; Water Step</strong>
-            <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; align-items:center;">
-              <label><input type="checkbox" id="modStudy" onchange="toggleModule('study', this.checked)"> Study Quests</label>
-              <label><input type="checkbox" id="modWorkout" onchange="toggleModule('workout', this.checked)"> Karate &amp; Workout</label>
-              <label><input type="checkbox" id="modNutrition" onchange="toggleModule('nutrition', this.checked)"> Nutrition Quest</label>
-              <span>Water Step:
-                <button class="btn" onclick="setWaterMeasure(250)">250ml</button>
-                <button class="btn" onclick="setWaterMeasure(500)">500ml</button>
-                <button class="btn" onclick="setWaterMeasure(1000)">1L</button>
-              </span>
-            </div>
-          </div>
-
-          <div class="card">
-            <strong style="color:var(--green);">Custom Daily Quests Manager</strong>
-            <div style="display:flex; gap:7px; flex-wrap:wrap; margin:8px 0;">
-              <input type="text" id="newQTitle" class="inp" placeholder="Quest Title">
-              <select id="newQCat" class="inp"><option>Mind</option><option>Body</option><option>Discipline</option><option>Skill</option></select>
-              <select id="newQType" class="inp"><option value="counter">Counter (+30 mins)</option><option value="blocks">Time Blocks</option><option value="check">Checkbox</option></select>
-              <input type="number" id="newQTarget" class="inp" style="width:90px;" placeholder="Target">
-              <input type="number" step="0.5" id="newQStep" class="inp" style="width:80px;" placeholder="Step">
-              <input type="text" id="newQUnit" class="inp" style="width:90px;" placeholder="Unit">
-              <button class="btn btn-green" onclick="addQuest()">Add Quest</button>
-            </div>
-            <div id="manageQuestsList"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <img id="proofModalImg" src="" style="max-width:100%; max-height:65vh; border-radius:10px; margin-bottom:10px;">
+    <a id="proofDownloadLink" class="btn btn-gold" style="display:inline-block; text-decoration:none;">Download Receipt</a>
   </div>
+</div>
 
-  <!-- STORY CARD MODAL -->
-  <div id="journalModal" class="modal">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:var(--gold);">Daily Reflection &amp; Story Card</strong>
-        <button class="btn btn-red" onclick="closeJournalModal()">Close</button>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <input type="text" id="jWin" class="inp" placeholder="Biggest Win Today" oninput="saveJournalAndRenderCard()">
-        <input type="text" id="jLeak" class="inp" placeholder="Discipline Note / Improvement" oninput="saveJournalAndRenderCard()">
-        <input type="text" id="jNext" class="inp" placeholder="Tomorrow First Mission" oninput="saveJournalAndRenderCard()">
-        <select id="storyEdition" class="inp" onchange="saveJournalAndRenderCard()">
-          <option value="standard">Standard Cyberpunk Edition</option>
-          <option value="milestone">Golden Milestone Chronicle</option>
-        </select>
-        <button class="btn btn-gold" onclick="downloadStoryCard()">Download 1080x1920 Story PNG</button>
-      </div>
-      <canvas id="storyCanvas" width="1080" height="1920" style="width:100%; max-width:260px; display:block; margin:12px auto 0; border-radius:12px; border:1px solid #334155;"></canvas>
-    </div>
-  </div>
-
-  <!-- PAYMENT PROOF MODAL -->
-  <div id="proofModal" class="modal">
-    <div class="modal-box" style="text-align:center;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong id="proofModalTitle" style="color:var(--gold);">Payment Proof</strong>
-        <button class="btn btn-red" onclick="document.getElementById('proofModal').style.display='none'">Close</button>
-      </div>
-      <img id="proofModalImg" src="" alt="Receipt Proof" style="max-width:100%; max-height:68vh; border-radius:10px; border:1px solid #334155;">
-      <div style="margin-top:10px;">
-        <a id="proofDownloadLink" class="btn btn-cyan" download="payment_proof.jpg" style="text-decoration:none;">Download Receipt Image</a>
-      </div>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
+<script>
+function updateBossCountdown() {
+  const targets = [
+    new Date('2027-01-16T09:00:00'),
+    document.getElementById('exPrep1').value ? new Date(document.getElementById('exPrep1').value + 'T09:00:00') : null,
+    document.getElementById('exPrac').value ? new Date(document.getElementById('exPrac').value + 'T09:00:00') : null,
+    document.getElementById('exPrep2').value ? new Date(document.getElementById('exPrep2').value + 'T09:00:00') : null,
+    document.getElementById('exJee').value ? new Date(document.getElementById('exJee').value + 'T09:00:00') : null,
+    new Date('2027-06-25T00:00:00')
+  ].filter(d => d && d > new Date()).sort((a, b) => a - b);
+  const el = document.getElementById('bossCountdownText');
+  if (!el || targets.length === 0) return;
+  const diff = targets.at(0) - new Date();
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  el.textContent = `${d}d ${h}h ${m}m`;
+}
+updateBossCountdown();
+setInterval(updateBossCountdown, 30000);
+</script>
+<script src="app.js"></script>
 </body>
 </html>
