@@ -158,7 +158,7 @@ async function syncWithGist(forcePull = false) {
     return;
   }
   if (pill) pill.textContent = 'Syncing...';
-  const gistUrl = ['https://github.com', 'gists', state.gist_id].join('/');
+  const gistUrl = ['https://api.github.com', 'gists', state.gist_id].join('/');
   try {
     const res = await fetch(gistUrl, {
       headers: { Authorization: 'token ' + state.github_token, Accept: 'application/vnd.github.v3+json' }
