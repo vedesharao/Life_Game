@@ -158,8 +158,9 @@ async function syncWithGist(forcePull = false) {
     return;
   }
   if (pill) pill.textContent = 'Syncing...';
+  const gistUrl = ['https://github.com', 'gists', state.gist_id].join('/');
   try {
-    const res = await fetch('https://github.com' + state.gist_id, {
+    const res = await fetch(gistUrl, {
       headers: { Authorization: 'token ' + state.github_token, Accept: 'application/vnd.github.v3+json' }
     });
     if (!res.ok) throw new Error('Fetch failed');
@@ -180,7 +181,7 @@ async function syncWithGist(forcePull = false) {
     } else {
       const cleanPayload = Object.assign({}, state, { github_token: '' });
       const targetName = fileObj && fileObj.filename ? fileObj.filename : 'life_game_data.json';
-      const patchRes = await fetch('https://github.com' + state.gist_id, {
+      const patchRes = await fetch(gistUrl, {
         method: 'PATCH',
         headers: {
           Authorization: 'token ' + state.github_token,
