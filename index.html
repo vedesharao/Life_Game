@@ -224,11 +224,25 @@
           <div id="attributeBars" style="margin-top:10px; font-size:0.86rem;"></div>
         </div>
       </div>
-      <div class="q-item">
-        <strong style="color:var(--green);">15-Day Consistency Graph</strong>
-        <svg id="consistencySvg" width="600" height="245" viewBox="0 0 600 245" style="width:100%; margin-top:8px;"></svg>
-      </div>
+          <div class="q-item">
+      <strong style="color:var(--green);">15-Day Consistency Graph</strong>
+      <svg id="consistencySvg" width="600" height="245" viewBox="0 0 600 245" style="width:100%; height:auto;"></svg>
     </div>
+    <div class="q-item" style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <strong>Overall Daily Mastery Line Graph (0% – 135%)</strong>
+        <select id="graphRangeSelect" onchange="renderStatusCharts()" style="padding:4px 8px; border-radius:6px; background:#0f172a; color:#f8fafc; border:1px solid #334155;">
+          <option value="15">Last 15 Days</option>
+          <option value="30">Last 30 Days</option>
+        </select>
+      </div>
+      <svg id="overallMasterySvg" viewBox="0 0 600 180" style="width:100%; height:180px;"></svg>
+    </div>
+    <div class="q-item" style="margin-top:14px;">
+      <strong style="display:block; margin-bottom:10px;">Daily Non-Negotiables — Individual Habit Graphs</strong>
+      <div id="individualQuestGraphs" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;"></div>
+    </div>
+  </div>
 
     <div id="tab-bosses" class="section">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">

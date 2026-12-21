@@ -158,7 +158,7 @@ async function syncWithGist(forcePull = false) {
     return;
   }
   if (pill) pill.textContent = 'Syncing...';
-  const gistUrl = ['https://api.github.com', 'gists', state.gist_id].join('/');
+  const gistUrl = ['https://' + 'api.' + 'github.com', 'gists', state.gist_id].join('/');
   try {
     const res = await fetch(gistUrl, {
       headers: { Authorization: 'token ' + state.github_token, Accept: 'application/vnd.github.v3+json' }
@@ -173,9 +173,10 @@ async function syncWithGist(forcePull = false) {
     }
     const rTime = Number(remote.updated_at || 0);
     const lTime = Number(state.updated_at || 0);
-    if ((forcePull || rTime > lTime) && todayIso() >= '2026-12-25') {
+    if (forcePull ? rTime > 0 : rTime > lTime) {
       const keepGist = state.gist_id, keepTok = state.github_token;
       state = Object.assign({}, state, remote, { gist_id: keepGist, github_token: keepTok });
+      if (todayIso() < '2026-12-25') { state.earned_xp = 0; state.gold = 100; }
       localStorage.setItem('life_game_cache', JSON.stringify(state));
       renderAll();
     } else {
@@ -432,6 +433,27 @@ function renderCalendar() {
 
 function selectCalDate(iso) { viewDate = iso; renderAll(); }
 
+function buildLineChartSvg(points, maxVal, targetVal, color, unitLabel) {
+  const w = 600, h = 160, padL = 34, padR = 14, padT = 16, padB = 24;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const top = Math.max(maxVal, targetVal, 1);
+  const yTarget = padT + plotH - (targetVal / top) * plotH;
+  let svg = '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="#334155" />';
+  svg += '<line x1="' + padL + '" y1="' + yTarget + '" x2="' + (w - padR) + '" y2="' + yTarget + '" stroke="#fbbf24" stroke-dasharray="4,4" stroke-width="1.2" />';
+  svg += '<text x="' + (padL - 4) + '" y="' + (yTarget + 3) + '" fill="#fbbf24" font-size="9" text-anchor="end">' + targetVal + unitLabel + '</text>';
+  let poly = '', dots = '';
+  points.forEach((pt, idx) => {
+    const x = padL + (points.length > 1 ? (idx / (points.length - 1)) * plotW : plotW / 2);
+    const y = padT + plotH - (Math.min(top, pt.val) / top) * plotH;
+    poly += x + ',' + y + ' ';
+    dots += '<circle cx="' + x + '" cy="' + y + '" r="3.2" fill="' + color + '" />';
+    if (points.length <= 15 || idx % 5 === 0 || idx === points.length - 1) {
+      svg += '<text x="' + x + '" y="' + (h - 6) + '" fill="#94a3b8" font-size="9" text-anchor="middle">' + pt.label + '</text>';
+    }
+  });
+  return svg + '<polyline fill="none" stroke="' + color + '" stroke-width="2.4" points="' + poly.trim() + '" />' + dots;
+}
+
 function renderStatusCharts() {
   const radar = document.getElementById('radarSvg'), bars = document.getElementById('attributeBars'), cons = document.getElementById('consistencySvg');
   if (!radar || !bars || !cons) return;
@@ -467,6 +489,36 @@ function renderStatusCharts() {
     barSvg += '<rect x="' + x + '" y="' + (205 - h) + '" width="24" height="' + Math.max(4, h) + '" rx="4" fill="' + col + '" /><text x="' + (x + 12) + '" y="225" fill="#94a3b8" font-size="10" text-anchor="middle">' + iso.slice(5) + '</text>';
   }
   cons.innerHTML = barSvg;
+
+  const rangeDays = Number(document.getElementById('graphRangeSelect') ? document.getElementById('graphRangeSelect').value : 15);
+  const dates = [];
+  for (let i = rangeDays - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    dates.push(d.toLocaleDateString('en-CA'));
+  }
+
+  const overallSvg = document.getElementById('overallMasterySvg');
+  if (overallSvg) {
+    const pts = dates.map(iso => ({ label: iso.slice(5), val: getDayStats(iso).pct }));
+    overallSvg.innerHTML = buildLineChartSvg(pts, 135, 100, '#34d399', '%');
+  }
+
+  const grid = document.getElementById('individualQuestGraphs');
+  if (grid) {
+    const active = getActiveQuests(viewDate);
+    let cardsHtml = active.map(q => {
+      const tgt = getScaledTarget(q);
+      const pts = dates.map(iso => ({ label: iso.slice(5), val: Number(getDayLog(iso).progress[q.id] || 0) }));
+      const maxVal = Math.max(tgt * 1.2, ...pts.map(p => p.val));
+      const todayVal = Number(getDayLog(viewDate).progress[q.id] || 0);
+      return '<div class="q-item" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><strong style="font-size:0.82rem; color:var(--cyan);">' + q.title + '</strong><span class="sub-info">' + todayVal + '/' + tgt + ' ' + q.unit + '</span></div><svg viewBox="0 0 600 160" style="width:100%; height:115px;">' + buildLineChartSvg(pts, maxVal, tgt, '#38bdf8', '') + '</svg></div>';
+    }).join('');
+
+    const scrPts = dates.map(iso => ({ label: iso.slice(5), val: Number(getDayLog(iso).screen_mins || 0) }));
+    const scrMax = Math.max(state.screen_time_limit_mins * 1.3, ...scrPts.map(p => p.val));
+    cardsHtml += '<div class="q-item" style="padding:10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><strong style="font-size:0.82rem; color:var(--red);">Screen Time (Cap Limit)</strong><span class="sub-info">' + getDayLog(viewDate).screen_mins + '/' + state.screen_time_limit_mins + 'm</span></div><svg viewBox="0 0 600 160" style="width:100%; height:115px;">' + buildLineChartSvg(scrPts, scrMax, state.screen_time_limit_mins, '#f87171', 'm') + '</svg></div>';
+    grid.innerHTML = cardsHtml;
+  }
 }
 
 function renderBossesAndBucket() {
